@@ -13,6 +13,14 @@
 - Bug simples, sem coordenação (mais barato): `claude --agent dev-back-agent` ou `claude --agent dev-front-agent`
 - Só revisar uma branch: `claude --agent reviewer-agent`
 
+## Skills
+| Skill | Quando |
+| --- | --- |
+| `mapear-projeto` | projeto sem `CLAUDE.md` |
+| `revisao-spring-angular` | revisão de código Java/Spring ou Angular |
+| `jira-tarefa` | tarefa com chave do Jira |
+| `entrega-tarefa` | código pronto para commit |
+
 ## Regra de toda tarefa
 Nada é integrado antes de você avaliar o código e testar com a aplicação rodando.
 
@@ -20,6 +28,8 @@ Nada é integrado antes de você avaliar o código e testar com a aplicação ro
 ```bash
 mkdir -p ~/.claude/agents
 ln -s ~/Projetos/agentes-padrao/agents/*.md ~/.claude/agents/
+mkdir -p ~/.claude/skills
+ln -s ~/Projetos/agentes-padrao/skills/* ~/.claude/skills/
 ```
 Um projeto com `.claude/agents/` próprio usa os dele quando o nome é igual.
 
