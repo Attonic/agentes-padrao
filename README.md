@@ -16,10 +16,32 @@
 ## Skills
 | Skill | Quando |
 | --- | --- |
-| `mapear-projeto` | projeto sem `CLAUDE.md` |
+| `mapear-projeto` | projeto sem `AGENTS.md` nem `CLAUDE.md` |
 | `revisao-spring-angular` | revisão de código Java/Spring ou Angular |
 | `jira-tarefa` | tarefa com chave do Jira |
 | `entrega-tarefa` | código pronto para commit |
+
+## Usar no Codex
+As skills são as mesmas. Os agentes em `codex/` são gerados a partir de `agents/`: não edite à mão.
+
+```bash
+mkdir -p ~/.agents/skills
+ln -s ~/Projetos/agentes-padrao/skills/* ~/.agents/skills/
+python3 scripts/gerar_codex.py --instalar   # rode de novo sempre que mudar agents/
+codex login
+codex mcp login atlassian
+```
+
+Em `~/.codex/config.toml`, para o Codex ler projetos que só têm `CLAUDE.md` e usar o Jira:
+
+```toml
+project_doc_fallback_filenames = ["CLAUDE.md"]
+
+[mcp_servers.atlassian]
+url = "https://mcp.atlassian.com/v1/mcp"
+```
+
+No Codex não há lista de ferramentas por agente: limites como "o revisor não edita" valem só pelo texto.
 
 ## Regra de toda tarefa
 Nada é integrado antes de você avaliar o código e testar com a aplicação rodando.
