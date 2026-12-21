@@ -135,6 +135,9 @@ Os agentes são genéricos. O que é do projeto vai no `CLAUDE.md` dele:
 
 Outros devs só recebem os agentes se eles estiverem no repositório do projeto (`.claude/agents/`).
 
+## Bot do Orca
+[`bots/rayquaza/SOUL.md`](bots/rayquaza/SOUL.md) é uma cópia das instruções permanentes do meu bot no Orca. Não é um agente do Claude Code e a instalação acima não a usa. O original fica na pasta do bot; a cópia não se atualiza sozinha.
+
 ## Usar em outras ferramentas (não testado)
 
 ### Antigravity
