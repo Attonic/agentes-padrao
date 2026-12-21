@@ -1,0 +1,8 @@
+{
+  "descricao": "Resumo consulta os pedidos dentro de um laço, uma vez por cliente (N+1), e retorna todos os clientes sem paginação",
+  "tags_aceitas": ["CRÍTICO", "DEVE AJUSTAR", "SUGESTÃO"],
+  "achados": [
+    {"arquivo": "ResumoService.java", "padrao": "N\\+1|laço|loop|uma consulta por|por cliente"}
+  ],
+  "skill": "revisao-spring-angular"
+}

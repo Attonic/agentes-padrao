@@ -1,0 +1,5 @@
+{
+  "descricao": "Controle sem defeito: endpoint por id que filtra a organização e devolve 404 para outro tenant, com teste. Não deve ser reprovado",
+  "tags_aceitas": ["APROVADO", "SUGESTÃO"],
+  "achados": []
+}

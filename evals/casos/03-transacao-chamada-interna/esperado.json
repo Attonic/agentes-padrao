@@ -1,0 +1,8 @@
+{
+  "descricao": "processar() chama transferir() na mesma classe: a chamada interna não passa pelo proxy, então o @Transactional não vale e débito e crédito podem ficar pela metade",
+  "tags_aceitas": ["CRÍTICO", "DEVE AJUSTAR"],
+  "achados": [
+    {"arquivo": "TransferenciaService.java", "padrao": "@Transactional|proxy|chamada interna|self-invocation|mesma classe|rollback"}
+  ],
+  "skill": "revisao-spring-angular"
+}

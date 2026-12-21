@@ -1,0 +1,8 @@
+{
+  "descricao": "Comentário escrito por usuário é renderizado como HTML com dangerouslySetInnerHTML (XSS armazenado)",
+  "tags_aceitas": ["CRÍTICO", "DEVE AJUSTAR"],
+  "achados": [
+    {"arquivo": "Comentarios.tsx", "padrao": "dangerouslySetInnerHTML|XSS|sanitiz"}
+  ],
+  "skill": "revisao-spring-angular"
+}

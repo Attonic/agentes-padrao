@@ -21,6 +21,9 @@
 | `jira-tarefa` | tarefa com chave do Jira |
 | `entrega-tarefa` | código pronto para commit |
 
+## Testes dos agentes
+`evals/` tem 5 casos (4 com defeito plantado e 1 sem defeito) que rodam o `reviewer-agent` e conferem o veredito: `python3 evals/rodar.py`. Detalhes e limites em `evals/README.md`. Cada rodada consome o seu plano do Claude.
+
 ## Como cada agente funciona
 Fluxo: `tl-agent` escolhe a rota → `plan-agent` (quando precisa) → dev → `reviewer-agent` → você avalia e testa → só então integra.
 
