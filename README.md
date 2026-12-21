@@ -17,12 +17,28 @@
 | Skill | Quando |
 | --- | --- |
 | `mapear-projeto` | projeto sem `AGENTS.md` nem `CLAUDE.md` |
-| `revisao-spring-angular` | revisão de código Java/Spring ou Angular |
+| `revisao-spring-angular` | revisão de código Java/Spring, Angular ou React (inclui acessibilidade) |
 | `jira-tarefa` | tarefa com chave do Jira |
 | `entrega-tarefa` | código pronto para commit |
 
+## Como cada agente funciona
+Fluxo: `tl-agent` escolhe a rota → `plan-agent` (quando precisa) → dev → `reviewer-agent` → você avalia e testa → só então integra.
+
+- `tl-agent`: coordena, não edita. Rota por tipo de tarefa (trivial: só o dev; área crítica: dev + revisor em Opus; módulo novo: plano + dev + revisor). Para e entrega um roteiro de teste antes de qualquer merge.
+- `plan-agent`: grava só `docs/progresso/<ID>-plano.md` (objetivo, arquivos, contrato, segurança, testes). Falta regra de negócio: `PLANO BLOQUEADO`.
+- `dev-back-agent` e `dev-front-agent`: branch da tarefa, teste que reproduz o bug antes da correção, segurança no servidor. Terminam com `STATUS: PRONTO PARA REVISÃO` ou `BLOQUEADO`. Nunca merge sem aprovação nem `push --force`.
+- `reviewer-agent`: não edita. Lê o diff real, roda a suíte e dá `TAG: [CRÍTICO]`, `[DEVE AJUSTAR]`, `[SUGESTÃO]` ou `[APROVADO]` na primeira linha.
+
+Limites como "não edita" valem pelo texto dos agentes, não por bloqueio técnico.
+
+## Usar no Antigravity (não testado)
+- Skills: `ln -s ~/Projetos/agentes-padrao/skills/* ~/.agents/skills/`. O App e o CLI do Antigravity leem essa pasta; o IDE lê só `~/.gemini/config/skills/`.
+- Regras do projeto: o Antigravity lê `AGENTS.md` ou `GEMINI.md`, não `CLAUDE.md`. A skill `mapear-projeto` gera o `AGENTS.md`.
+- Agentes: não há geração para o Antigravity. Os nomes de ferramentas e o campo `model` são outros, e a documentação não descreve iniciar a sessão como um agente, então o `tl-agent` não vira subagente direto; o papel dele iria para o `AGENTS.md`.
+- Padrão sugerido: o Antigravity faz tarefas simples (commit local, sem push) e o `reviewer-agent` do Claude revisa antes de qualquer push.
+
 ## Usar no Codex
-As skills são as mesmas. Os agentes em `codex/` são gerados a partir de `agents/`: não edite à mão.
+As skills são as mesmas. O script gera `codex/` (pasta ignorada pelo git) a partir de `agents/`: não edite à mão.
 
 ```bash
 mkdir -p ~/.agents/skills

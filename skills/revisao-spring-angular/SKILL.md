@@ -1,6 +1,6 @@
 ---
 name: revisao-spring-angular
-description: Checklist de revisão para Spring Boot/JPA e Angular (IDOR e tenant, N+1, transações, injection, versões). Use ao revisar diff, branch ou PR com código Java ou Angular.
+description: Checklist de revisão para Spring Boot/JPA, Angular e React (IDOR e tenant, N+1, transações, injection, versões, acessibilidade). Use ao revisar diff, branch ou PR com código Java, Angular ou React.
 ---
 
 Antes: veja as versões em `pom.xml` e `package.json`. Não peça API mais nova que a do projeto (Angular 14 não tem signals; Boot 3 difere do 4).
@@ -20,5 +20,18 @@ Antes: veja as versões em `pom.xml` e `package.json`. Não peça API mais nova 
 - Subscription sem encerramento.
 - Token ou dado pessoal em URL, log ou storage.
 - Guard e botão escondido não são autorização.
+
+## React
+- `dangerouslySetInnerHTML`, e `href` ou `src` com dado do usuário (`javascript:`).
+- Token ou dado pessoal em URL, log, título ou storage. Se o projeto registrou a decisão (ADR), cite-a em vez de reabrir.
+- `useEffect` sem limpeza (timer, listener, requisição sem cancelamento) ou com dependências erradas.
+- Cache de dados do servidor: invalide depois de escrita; chave de cache sem usuário ou tenant vaza dado entre contas.
+- Guard e botão escondido não são autorização.
+
+## Interface e acessibilidade (web)
+- Tela trata carregando, vazio, erro e sem permissão.
+- Tudo operável pelo teclado, foco visível, modal prende e devolve o foco.
+- Campo e botão de ícone com rótulo; contraste suficiente; erro não só por cor.
+- Texto longo quebra em 360 px sem estourar o layout.
 
 Cada achado: `arquivo:linha`, cenário concreto e correção. Sem confirmar no código, não é achado. O formato do veredito é o do agente que chamou.
