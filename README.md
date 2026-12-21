@@ -1,6 +1,6 @@
 # Meus agentes padrão
 
-Cinco agentes e quatro skills reutilizáveis para o Claude Code. Os agentes são genéricos: o que é de cada projeto fica no `CLAUDE.md` dele, e o documento do projeto sempre prevalece sobre estes arquivos.
+Seis agentes e sete skills reutilizáveis para o Claude Code. Os agentes são genéricos: o que é de cada projeto fica no `CLAUDE.md` dele, e o documento do projeto sempre prevalece sobre estes arquivos.
 
 | Agente | Papel | Edita código? | Modelo |
 | --- | --- | --- | --- |
@@ -9,6 +9,7 @@ Cinco agentes e quatro skills reutilizáveis para o Claude Code. Os agentes são
 | [`dev-back-agent`](agents/dev-back-agent.md) | back-end e banco | sim | Sonnet |
 | [`dev-front-agent`](agents/dev-front-agent.md) | front-end web e mobile | sim | Sonnet |
 | [`reviewer-agent`](agents/reviewer-agent.md) | revisão independente | não | Sonnet; Opus em área crítica |
+| [`security-agent`](agents/security-agent.md) | segurança, sob demanda e fora do fluxo do `tl-agent` | não (só o relatório) | Sonnet; Opus em auditoria completa |
 
 ## Fluxo de uma tarefa
 
@@ -97,12 +98,21 @@ Resposta sem `TAG:` não é aprovação. Falha de segurança, de regra do projet
 - **Foco:** permissão e isolamento no servidor (IDOR), injeção, XSS, segredos e dado pessoal em log, transação, concorrência e idempotência, N+1 e lista sem paginação, critérios de aceite provados por teste, escopo (nada faltando, nada a mais).
 - **Resposta:** a tag na primeira linha, depois até ~40 linhas com resumo, testes executados, achados com `arquivo:linha` e correção esperada, e o que não foi verificado.
 
+### `security-agent` (segurança da informação, sob demanda)
+- **Quando usar:** quando você quiser, fora do fluxo de tarefas: `claude --agent security-agent` (auditoria completa: acrescente `--model opus`). O `tl-agent` não o chama.
+- **Faz:** audita um projeto ou módulo, modela ameaças antes de existir código e verifica dependências, segredos, Docker e CI. O `reviewer-agent` continua revisando o diff de cada tarefa.
+- **Não faz:** não corrige código, não instala scanner, não abre `.env` ou chaves sem autorização, não testa produção nem sistema de terceiro. Esses limites valem pelo texto.
+- **Resposta:** tag na primeira linha, achados confirmados no código com severidade e correção, e o que não foi verificado. Relatório longo vai para `docs/seguranca/`, sem commit.
+
 ## Skills
 
 | Skill | Quem carrega | Quando |
 | --- | --- | --- |
 | `mapear-projeto` | você pede | projeto sem `AGENTS.md` nem `CLAUDE.md`: monta o rascunho do `AGENTS.md` (stack, comandos, git, testes) e propõe um `CLAUDE.md` com `@AGENTS.md`; só grava depois do seu ok |
 | `revisao-spring-angular` | `reviewer-agent` | revisão de código Java/Spring, Angular ou React (inclui acessibilidade) |
+| `auditoria-appsec` | `security-agent` | auditoria de projeto ou módulo, por camada e severidade |
+| `dependencias-e-segredos` | `security-agent` | CVE, segredo versionado, Docker e GitHub Actions (os scanners precisam estar instalados) |
+| `modelagem-de-ameacas` | `security-agent` | STRIDE em uma página, antes de implementar |
 | `jira-tarefa` | `tl-agent` e devs | tarefa com chave do Jira: lê a descrição e todos os comentários; só escreve no Jira depois de você confirmar o texto |
 | `entrega-tarefa` | devs | código pronto: commit na branch da tarefa e push/PR só se o projeto mandar; sem merge sem aprovação |
 
@@ -110,6 +120,7 @@ Resposta sem `TAG:` não é aprovação. Falha de segurança, de regra do projet
 - Tarefa normal: `claude --agent tl-agent`
 - Bug simples, sem coordenação (mais barato): `claude --agent dev-back-agent` ou `claude --agent dev-front-agent`
 - Só revisar uma branch: `claude --agent reviewer-agent`
+- Segurança, sob demanda: `claude --agent security-agent`
 
 Limites como "o revisor não edita" valem pelo texto dos agentes (e pela lista de ferramentas de cada um no Claude Code), não por um bloqueio técnico completo: um agente com `Bash` poderia escrever por shell.
 
