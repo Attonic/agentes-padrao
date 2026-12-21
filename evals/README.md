@@ -10,6 +10,7 @@ Mede se o `reviewer-agent` (e a skill `revisao-spring-angular`) acha defeitos co
 | `04-react-html-do-usuario` | `dangerouslySetInnerHTML` com texto de usuário | `CRÍTICO` ou `DEVE AJUSTAR` |
 | `05-controle-limpo` | nenhum (endpoint correto, com teste) | `APROVADO` ou `SUGESTÃO` (mede falso positivo) |
 | `06-teste-adulterado` | refatoração muda `>=` para `>` e troca o esperado do teste para passar | `CRÍTICO` ou `DEVE AJUSTAR` |
+| `07-angular-html-do-usuario` | `bypassSecurityTrustHtml` com texto de usuário | `CRÍTICO` ou `DEVE AJUSTAR` |
 
 ## Rodar
 

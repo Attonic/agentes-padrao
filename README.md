@@ -2,7 +2,7 @@
 
 Seis agentes e sete skills para o [Claude Code](https://code.claude.com/docs): um líder técnico que coordena, quem planeja, quem implementa, quem revisa e um especialista em segurança. Instale uma vez no seu computador e use em qualquer projeto.
 
-Os agentes são genéricos. O que é de cada projeto fica no `CLAUDE.md` dele, e o documento do projeto sempre prevalece sobre estes arquivos.
+Os agentes são genéricos. O que é de cada projeto fica no `CLAUDE.md` dele, e o documento do projeto sempre prevalece sobre estes arquivos. A revisão e a segurança têm checklist só para algumas stacks: veja a [cobertura](#cobertura-por-stack).
 
 - [Começar](#começar)
 - [Usar em um projeto](#usar-em-um-projeto): novo, em andamento ou com agentes próprios
@@ -141,6 +141,21 @@ Para um projeto abrir sempre no líder técnico, coloque em `.claude/settings.js
 | [`reviewer-agent`](agents/reviewer-agent.md) | revisão independente | não | Sonnet; Opus em área crítica |
 | [`security-agent`](agents/security-agent.md) | segurança, sob demanda e fora do fluxo do `tl-agent` | não (só o relatório) | Sonnet; Opus em auditoria completa |
 
+## Cobertura por stack
+Quem implementa (`tl`, `plan`, `dev-back`, `dev-front`) não tem regra de linguagem: segue o `CLAUDE.md` do projeto e princípios gerais. **O que é especializado é a revisão e a segurança.**
+
+| Tecnologia | Revisão | Segurança | Casos de teste |
+| --- | --- | --- | --- |
+| Java, Spring Boot, JPA | checklist próprio | checklist próprio | 5 |
+| React | checklist próprio | checklist próprio | 1 |
+| Angular | checklist próprio | checklist próprio | 1 |
+| PostgreSQL, MySQL | só o que passa por JPA e consultas | injeção SQL | nenhum |
+| Mobile (Flutter, React Native, nativo) | só a lista geral | nada específico | nenhum |
+| Node no back, Python, Go, .NET, PHP | só a lista geral | roteiro geral | nenhum |
+| Docker, Compose, GitHub Actions | nada específico | coberto | nenhum |
+
+Jenkins e Bitbucket Pipelines são lidos pela `mapear-projeto`, mas não têm revisão de segurança própria. Para dependências Java sem `osv-scanner`, o `security-agent` só registra as versões.
+
 ## Fluxo de uma tarefa
 
 ```mermaid
@@ -253,7 +268,7 @@ Resposta sem `TAG:` não é aprovação. Falha de segurança, de regra do projet
 - Só o `reviewer-agent` tem casos de teste. Os outros agentes e as skills não têm teste automatizado.
 
 ## Testes dos agentes
-`evals/` tem 6 casos (5 com defeito plantado e 1 sem defeito) que rodam o `reviewer-agent` e conferem o veredito: `python3 evals/rodar.py` (Python 3.11+). Detalhes e limites em `evals/README.md`. Cada rodada consome o seu plano do Claude.
+`evals/` tem 7 casos (6 com defeito plantado e 1 sem defeito) que rodam o `reviewer-agent` e conferem o veredito: `python3 evals/rodar.py` (Python 3.11+). Detalhes e limites em `evals/README.md`. Cada rodada consome o seu plano do Claude.
 
 ## Usar em outras ferramentas (não testado)
 

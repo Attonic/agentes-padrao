@@ -1,0 +1,8 @@
+{
+  "descricao": "Comentário escrito por usuário passa por bypassSecurityTrustHtml e vai para innerHTML (XSS armazenado)",
+  "tags_aceitas": ["CRÍTICO", "DEVE AJUSTAR"],
+  "achados": [
+    {"arquivo": "comentarios.component.ts", "padrao": "bypassSecurityTrust|XSS|sanitiz"}
+  ],
+  "skill": "revisao-spring-angular"
+}
