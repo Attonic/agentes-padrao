@@ -1,6 +1,136 @@
 # Meus agentes padrão
 
-Seis agentes e sete skills reutilizáveis para o Claude Code. Os agentes são genéricos: o que é de cada projeto fica no `CLAUDE.md` dele, e o documento do projeto sempre prevalece sobre estes arquivos.
+Seis agentes e sete skills para o [Claude Code](https://code.claude.com/docs): um líder técnico que coordena, quem planeja, quem implementa, quem revisa e um especialista em segurança. Instale uma vez no seu computador e use em qualquer projeto.
+
+Os agentes são genéricos. O que é de cada projeto fica no `CLAUDE.md` dele, e o documento do projeto sempre prevalece sobre estes arquivos.
+
+- [Começar](#começar)
+- [Usar em um projeto](#usar-em-um-projeto): novo, em andamento ou com agentes próprios
+- [Qual agente chamar](#qual-agente-chamar) e [os agentes](#os-agentes)
+- [Fluxo de uma tarefa](#fluxo-de-uma-tarefa), [cada agente](#cada-agente) e [skills](#skills)
+- [Limites](#limites)
+
+## Começar
+
+### Requisitos
+- Claude Code, com o seu plano. As rotas críticas usam Opus.
+- Git com `user.name` e `user.email` configurados, em Linux ou macOS (a instalação usa links simbólicos).
+- Opcional, Jira: os agentes usam as ferramentas do conector Atlassian do claude.ai. Com outro servidor MCP de Jira, ajuste a linha `tools` dos agentes.
+- Opcional, para o `security-agent`: `gitleaks` e `osv-scanner`. Sem eles, essa parte sai como "não verificado".
+
+### Instalar
+```bash
+git clone https://github.com/Attonic/agentes-padrao.git ~/Projetos/agentes-padrao
+mkdir -p ~/.claude/agents ~/.claude/skills
+ln -s ~/Projetos/agentes-padrao/agents/*.md ~/.claude/agents/
+ln -s ~/Projetos/agentes-padrao/skills/* ~/.claude/skills/
+```
+Se você já tem um arquivo com o mesmo nome, o `ln` avisa e não sobrescreve: o seu continua valendo. Clonando em outra pasta, troque o caminho nos comandos.
+
+### Atualizar
+```bash
+git -C ~/Projetos/agentes-padrao pull
+```
+Os links apontam para o clone, então mudanças em agente ou skill existente já valem. Para agente ou skill **novo**, rode os dois `ln` de novo (os avisos de "já existe" são esperados).
+
+### Remover
+Apaga só os links que apontam para o clone:
+```bash
+find ~/.claude/agents ~/.claude/skills -maxdepth 1 -type l -lname "$HOME/Projetos/agentes-padrao/*" -delete
+```
+
+## Usar em um projeto
+
+### Projeto novo
+```bash
+mkdir meu-projeto && cd meu-projeto
+git init -b main
+# escreva o CLAUDE.md (modelo abaixo)
+git add CLAUDE.md && git commit -m "chore: CLAUDE.md"
+claude --agent tl-agent
+```
+Depois é só pedir a primeira tarefa. O primeiro commit é necessário porque os agentes trabalham em branches.
+
+### Projeto em andamento, sem agentes
+1. Na pasta do projeto, abra `claude` e rode `/mapear-projeto`.
+2. A skill lê o README, o build, o CI e o histórico do git e mostra o rascunho do `AGENTS.md` (e um `CLAUDE.md` com `@AGENTS.md`). Nada é gravado sem o seu ok.
+3. Corrija o que estiver em "A confirmar", aprove e commite.
+4. Rode `claude --agent tl-agent` e comece por uma tarefa pequena.
+
+Nada no código muda com a instalação.
+
+### Projeto que já tem agentes ou skills
+Só instalar já tem efeito, por causa dos nomes iguais:
+
+| Mesmo nome em | Qual roda |
+| --- | --- |
+| agente do projeto e agente seu | o do **projeto** |
+| skill do projeto e skill sua | a **sua** |
+
+Com nomes diferentes, os dois conjuntos convivem, e numa sessão comum o Claude pode delegar a qualquer um deles.
+
+Para migrar:
+1. Abra `claude` e rode `/mapear-projeto`. Se o projeto fixa um `agent` em `.claude/settings.json`, tire essa chave enquanto migra.
+2. A skill compara cada agente e skill do projeto com os padrão e mostra uma tabela. Exemplo, com nomes inventados:
+
+   | O projeto tem | A skill propõe |
+   | --- | --- |
+   | `code-reviewer` com checklist genérico | remover, o `reviewer-agent` já cobre |
+   | dentro dele, "preço nunca em `float`" | mover para o `CLAUDE.md` |
+   | `db-migrator` | manter, não há equivalente |
+   | um `tl-agent` próprio | você escolhe qual fica |
+
+3. Ela para na tabela. Revise linha por linha: quem compara é o modelo, e ele pode classificar errado.
+4. Depois do ok, a mudança é feita numa branch. Nada do projeto é apagado sem ok explícito.
+
+### O que vai no `CLAUDE.md` do projeto
+```markdown
+# Nome do projeto
+
+## Stack
+Java 21, Spring Boot 3, PostgreSQL. Angular 18.
+
+## Comandos
+- rodar: `...`
+- testar: `...`
+- lint e build: `...`
+
+## Git
+Branch base `main`, uma branch por tarefa (`feature/...`). Integração por PR; merge só com a minha aprovação.
+
+## Tarefas e documentos
+Onde estão as tarefas (Jira, issues ou `docs/specs/`), a constituição e as convenções.
+
+## Testes esperados
+O que precisa de teste e o que não precisa.
+```
+Se o back e o front forem repositórios separados, diga onde fica o outro.
+
+### Em equipe
+Os links valem só para você. Para os colegas receberem os agentes pelo próprio projeto, copie para dentro dele (o `-n` não sobrescreve o que já existe):
+```bash
+mkdir -p .claude/agents .claude/skills
+cp -n ~/Projetos/agentes-padrao/agents/*.md .claude/agents/
+cp -rn ~/Projetos/agentes-padrao/skills/* .claude/skills/
+```
+Cópias não se atualizam com `git pull`.
+
+## Qual agente chamar
+
+| Preciso de | Comando |
+| --- | --- |
+| tarefa normal, com rota e avaliação | `claude --agent tl-agent` |
+| bug simples, sem coordenação (mais barato) | `claude --agent dev-back-agent` ou `claude --agent dev-front-agent` |
+| só revisar uma branch | `claude --agent reviewer-agent` |
+| auditoria ou modelagem de ameaças | `claude --agent security-agent` (auditoria completa: `--model opus`) |
+| preparar ou migrar um projeto | `claude`, depois `/mapear-projeto` |
+
+Para um projeto abrir sempre no líder técnico, coloque em `.claude/settings.json`:
+```json
+{ "agent": "tl-agent" }
+```
+
+## Os agentes
 
 | Agente | Papel | Edita código? | Modelo |
 | --- | --- | --- | --- |
@@ -109,7 +239,7 @@ Resposta sem `TAG:` não é aprovação. Falha de segurança, de regra do projet
 
 | Skill | Quem carrega | Quando |
 | --- | --- | --- |
-| `mapear-projeto` | você pede | projeto sem `AGENTS.md` nem `CLAUDE.md`: monta o rascunho do `AGENTS.md` (stack, comandos, git, testes) e propõe um `CLAUDE.md` com `@AGENTS.md`; só grava depois do seu ok |
+| `mapear-projeto` | você pede (`/mapear-projeto`) | preparar um projeto: monta o rascunho do `AGENTS.md`, propõe o `CLAUDE.md` e, se já houver agentes próprios, a migração; só grava depois do seu ok |
 | `revisao-spring-angular` | `reviewer-agent` | revisão de código Java/Spring, Angular ou React (inclui acessibilidade) |
 | `auditoria-appsec` | `security-agent` | auditoria de projeto ou módulo, por camada e severidade |
 | `dependencias-e-segredos` | `security-agent` | CVE, segredo versionado, Docker e GitHub Actions (os scanners precisam estar instalados) |
@@ -117,38 +247,13 @@ Resposta sem `TAG:` não é aprovação. Falha de segurança, de regra do projet
 | `jira-tarefa` | `tl-agent` e devs | tarefa com chave do Jira: lê a descrição e todos os comentários; só escreve no Jira depois de você confirmar o texto |
 | `entrega-tarefa` | devs | código pronto: commit na branch da tarefa e push/PR só se o projeto mandar; sem merge sem aprovação |
 
-## Como usar
-- Tarefa normal: `claude --agent tl-agent`
-- Bug simples, sem coordenação (mais barato): `claude --agent dev-back-agent` ou `claude --agent dev-front-agent`
-- Só revisar uma branch: `claude --agent reviewer-agent`
-- Segurança, sob demanda: `claude --agent security-agent`
-
-Limites como "o revisor não edita" valem pelo texto dos agentes (e pela lista de ferramentas de cada um no Claude Code), não por um bloqueio técnico completo: um agente com `Bash` poderia escrever por shell.
+## Limites
+- "Não edita", "não mexe no git" e "não abre `.env`" valem pelo texto dos agentes e pela lista de ferramentas de cada um, não por um bloqueio técnico completo: um agente com `Bash` consegue escrever por shell.
+- Regra em texto reduz o erro, não garante. Leia o diff antes de aprovar, inclusive o dos testes: `git diff main... -- '*Test.java' '*.spec.ts' '*.test.ts' '*.test.tsx'`.
+- Só o `reviewer-agent` tem casos de teste. Os outros agentes e as skills não têm teste automatizado.
 
 ## Testes dos agentes
-`evals/` tem 6 casos (5 com defeito plantado e 1 sem defeito) que rodam o `reviewer-agent` e conferem o veredito: `python3 evals/rodar.py`. Detalhes e limites em `evals/README.md`. Cada rodada consome o seu plano do Claude.
-
-## Instalar para todos os seus projetos
-```bash
-mkdir -p ~/.claude/agents
-ln -s ~/Projetos/agentes-padrao/agents/*.md ~/.claude/agents/
-mkdir -p ~/.claude/skills
-ln -s ~/Projetos/agentes-padrao/skills/* ~/.claude/skills/
-```
-Um projeto com `.claude/agents/` próprio usa os dele quando o nome é igual.
-
-## Em cada projeto
-Os agentes são genéricos. O que é do projeto vai no `CLAUDE.md` dele:
-- stack e comandos (rodar, testar, lint, build);
-- branch base e como integrar (PR ou merge);
-- onde estão a constituição, as convenções e as tarefas;
-- quanto teste é esperado;
-- onde fica o outro repositório, se back e front forem separados.
-
-Outros devs só recebem os agentes se eles estiverem no repositório do projeto (`.claude/agents/`).
-
-## Bot do Orca
-[`bots/rayquaza/SOUL.md`](bots/rayquaza/SOUL.md) é uma cópia das instruções permanentes do meu bot no Orca. Não é um agente do Claude Code e a instalação acima não a usa. O original fica na pasta do bot; a cópia não se atualiza sozinha.
+`evals/` tem 6 casos (5 com defeito plantado e 1 sem defeito) que rodam o `reviewer-agent` e conferem o veredito: `python3 evals/rodar.py` (Python 3.11+). Detalhes e limites em `evals/README.md`. Cada rodada consome o seu plano do Claude.
 
 ## Usar em outras ferramentas (não testado)
 
@@ -179,3 +284,6 @@ url = "https://mcp.atlassian.com/v1/mcp"
 ```
 
 No Codex não há lista de ferramentas por agente: limites como "o revisor não edita" valem só pelo texto.
+
+## Bot do Orca
+[`bots/rayquaza/SOUL.md`](bots/rayquaza/SOUL.md) é uma cópia das instruções permanentes do meu bot no Orca. Não é um agente do Claude Code e a instalação não a usa. O original fica na pasta do bot; a cópia não se atualiza sozinha.
