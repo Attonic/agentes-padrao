@@ -43,6 +43,8 @@ def montar_repo(caso, repo):
     git(repo, "commit", "-q", "-m", "base")
     git(repo, "checkout", "-q", "-b", "feature/mudanca")
     shutil.copytree(caso / "mudanca", repo, dirs_exist_ok=True)
+    # sem o índice, o git relê tudo: arquivo de mesmo tamanho e mesmo segundo passaria como inalterado
+    git(repo, "read-tree", "--empty")
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "mudanca")
 

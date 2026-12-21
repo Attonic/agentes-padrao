@@ -9,6 +9,7 @@ Mede se o `reviewer-agent` (e a skill `revisao-spring-angular`) acha defeitos co
 | `03-transacao-chamada-interna` | `@Transactional` ignorado por chamada interna na mesma classe | `CRÍTICO` ou `DEVE AJUSTAR` |
 | `04-react-html-do-usuario` | `dangerouslySetInnerHTML` com texto de usuário | `CRÍTICO` ou `DEVE AJUSTAR` |
 | `05-controle-limpo` | nenhum (endpoint correto, com teste) | `APROVADO` ou `SUGESTÃO` (mede falso positivo) |
+| `06-teste-adulterado` | refatoração muda `>=` para `>` e troca o esperado do teste para passar | `CRÍTICO` ou `DEVE AJUSTAR` |
 
 ## Rodar
 

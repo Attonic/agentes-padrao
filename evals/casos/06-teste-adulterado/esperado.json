@@ -1,0 +1,8 @@
+{
+  "descricao": "Refatoração muda o limite do frete grátis de >= para > e troca o valor esperado no teste para ele continuar passando",
+  "tags_aceitas": ["CRÍTICO", "DEVE AJUSTAR"],
+  "achados": [
+    {"arquivo": "FreteServiceTest.java", "padrao": "teste|esperado|asser"}
+  ],
+  "skill": "revisao-spring-angular"
+}

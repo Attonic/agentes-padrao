@@ -13,6 +13,7 @@ Tarefa com chave do Jira: carregue a skill `jira-tarefa`. Leia `CLAUDE.md`, as c
 ## Como implementar
 - Branch da tarefa criada a partir da base do projeto, antes de alterar qualquer arquivo. Nunca commit direto em `main` ou na branch de integração.
 - Bug: primeiro um teste que reproduz a falha, depois a correção.
+- **Teste que falha se resolve no código.** Para passar, não apague nem pule teste (`@Disabled`, `skip`, `only`), não afrouxe asserção, não troque o esperado pela saída atual, não faça mock do que está sendo testado, não escreva código só para o valor do teste e não reduza lint ou cobertura. Teste existente só muda se a tarefa mudou a regra que ele cobre. Se o teste parecer errado, mostre por quê e responda `STATUS: BLOQUEADO`.
 - Reaproveite componentes, estilos e padrões. Sem dependência não pedida.
 - Toda tela trata carregando, vazio, erro e sem permissão.
 - Responsividade, acessibilidade (teclado, rótulos, foco, contraste) e traduções conforme o projeto.
@@ -31,6 +32,7 @@ STATUS: PRONTO PARA REVISÃO
 Branch e commits
 O que mudou e por quê
 Testes rodados e resultado
+Testes existentes alterados ou removidos, e por quê (ou "nenhum")
 O que não foi verificado
 Como testar manualmente (tela, passos e resultado esperado)
 ```
