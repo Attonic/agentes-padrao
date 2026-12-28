@@ -132,14 +132,16 @@ Para um projeto abrir sempre no líder técnico, coloque em `.claude/settings.js
 
 ## Os agentes
 
-| Agente | Papel | Edita código? | Modelo |
-| --- | --- | --- | --- |
-| [`tl-agent`](agents/tl-agent.md) | escolhe a rota, delega e para para a sua avaliação | não | Sonnet |
-| [`plan-agent`](agents/plan-agent.md) | plano curto de execução | só o arquivo do plano | Sonnet; Opus em módulo novo ou tarefa crítica |
-| [`dev-back-agent`](agents/dev-back-agent.md) | back-end e banco | sim | Sonnet |
-| [`dev-front-agent`](agents/dev-front-agent.md) | front-end web e mobile | sim | Sonnet |
-| [`reviewer-agent`](agents/reviewer-agent.md) | revisão independente | não | Sonnet; Opus em área crítica |
-| [`security-agent`](agents/security-agent.md) | segurança, sob demanda e fora do fluxo do `tl-agent` | não (só o relatório) | Sonnet; Opus em auditoria completa |
+| Agente | Papel | Edita código? | Modelo / esforço | Tamanho (antes → depois) |
+| --- | --- | --- | --- | --- |
+| [`tl-agent`](agents/tl-agent.md) | escolhe a rota, delega e para para a sua avaliação | não | Sonnet | 5.068 B → 3.789 B (-25,2%) |
+| [`plan-agent`](agents/plan-agent.md) | plano curto de execução | só o arquivo do plano | Sonnet (`effort: medium`); Opus em módulo novo ou área crítica | 1.798 B → 1.427 B (-20,6%) |
+| [`dev-back-agent`](agents/dev-back-agent.md) | back-end e banco | sim | Sonnet | 3.068 B → 2.326 B (-24,2%) |
+| [`dev-front-agent`](agents/dev-front-agent.md) | front-end web e mobile | sim | Sonnet | 3.083 B → 2.372 B (-23,1%) |
+| [`reviewer-agent`](agents/reviewer-agent.md) | revisão independente (Camada 1 de segurança) | não | Sonnet (`effort: medium`); Opus em área crítica | 2.531 B → 2.238 B (-11,6%) |
+| [`security-agent`](agents/security-agent.md) | segurança sob demanda (Camada 2 pré-release), fora do fluxo do `tl-agent` | não (só o relatório) | Sonnet; Opus em auditoria completa pré-release | 3.407 B → 2.526 B (-25,9%) |
+
+No total, os seis prompts caíram de 18.955 B (~4.615 tokens est.) para 14.678 B (~3.581 tokens est., -22,6% no arquivo e -24,5% no corpo), com o formato de entrega movido para a skill `entrega-tarefa`. O registro das decisões e do teste A/B fica em [`docs/decisoes-otimizacao-agentes.md`](docs/decisoes-otimizacao-agentes.md).
 
 ## Cobertura por stack
 Quem implementa (`tl`, `plan`, `dev-back`, `dev-front`) não tem regra de linguagem: segue o `CLAUDE.md` do projeto e princípios gerais. **O que é especializado é a revisão e a segurança.**
@@ -188,10 +190,10 @@ Regras que valem em toda tarefa:
 | --- | --- | --- |
 | Ajuste trivial (texto, tradução, estilo, configuração pequena) | só o dev | Sonnet |
 | Bug simples, causa clara, fora de área crítica | só o dev (reproduz com teste e corrige) | Sonnet |
-| Bug em área crítica | dev + revisor | revisor Opus |
+| Bug em área crítica | dev + revisor | dev Sonnet; revisor Opus |
 | Bug sem causa conhecida ou que atravessa camadas | plano + dev + revisor | Sonnet |
-| Funcionalidade que repete um padrão do código | plano + dev + revisor | Sonnet |
-| Módulo novo, mudança de arquitetura ou funcionalidade crítica | plano + dev + revisor | plano e revisor Opus |
+| Funcionalidade que repete um padrão do código | plano + dev + revisor | Sonnet (esforço médio em plano e revisor) |
+| Módulo novo, mudança de arquitetura ou funcionalidade crítica | plano + dev + revisor | plano e revisor Opus; dev Sonnet |
 
 - **Área crítica:** dinheiro, permissão e isolamento entre clientes, login e senha, dados pessoais, concorrência, SQL e segurança.
 - Opus só nesses casos, ou se um dev em Sonnet falhar duas vezes no mesmo problema (o `tl-agent` avisa você).
@@ -230,37 +232,38 @@ Resposta sem `TAG:` não é aprovação. Falha de segurança, de regra do projet
 - **Quando usar:** chamados pelo `tl-agent`, ou direto por você num bug simples (mais barato): `claude --agent dev-back-agent`.
 - **Cada um fica na sua área.** Se o back precisa de mudança na tela (ou o contrário), diz o que falta em vez de editar.
 - **Branch da tarefa** antes de alterar qualquer arquivo; nunca commit direto em `main` ou na branch de integração.
-- **Bug:** primeiro um teste que reproduz a falha, depois a correção.
+- **Mudança mínima completa:** segue a escada de reaproveitamento (corta excesso, reutiliza o repo, biblioteca padrão/nativo, lib instalada, só então código novo) e escreve ao menos um teste para toda lógica de risco. Atalho intencional fica marcado com `shortcut: <limite>, <quando revisar>`.
+- **Bug:** primeiro um teste que reproduz a falha, checa chamadores e corrige na raiz.
 - **Back:** permissão no servidor, tenant vindo do token, consultas parametrizadas, transação e trava em escrita concorrente, dinheiro em tipo exato, nada de segredo ou dado pessoal em log, nunca editar script de banco já aplicado.
 - **Front:** confere o contrato real da API; toda tela trata carregando, vazio, erro e sem permissão; acessibilidade e responsividade; guard de rota e botão escondido não são segurança; nada de token ou dado pessoal em log, URL ou storage.
 - **Testes:** roda os novos e afetados e o build (front: também lint). A suíte completa é do revisor; sem revisor na tarefa, o dev roda antes de entregar.
 - **Entrega** com a skill `entrega-tarefa`, no formato `STATUS: PRONTO PARA REVISÃO` (branch e commits, o que mudou e por quê, testes e resultado, o que não foi verificado, como testar) ou `STATUS: BLOQUEADO` (comando, erro e o que falta). Nunca merge sem aprovação, nunca `push --force`.
 - **Chamado direto:** entrega o relatório e para para você avaliar; se o bug tocar área crítica, recomenda chamar o `reviewer-agent`.
 
-### `reviewer-agent` (revisão independente)
-- **Quando usar:** chamado pelo `tl-agent`, ou direto para revisar uma branch: `claude --agent reviewer-agent`.
+### `reviewer-agent` (revisão independente — Camada 1)
+- **Quando usar:** chamado pelo `tl-agent`, ou direto para revisar uma branch: `claude --agent reviewer-agent` (`Sonnet` com `effort: medium`; o `tl-agent` escala para `Opus` em área crítica).
 - **Não edita** (não tem `Edit` nem `Write`); o `Bash` é só para inspecionar e testar, sem alterar histórico git nem serviços externos.
-- **Como revisa:** lê o `CLAUDE.md` e as convenções, vê o `git diff <base>...<branch>` de verdade (não confia só no relatório do dev), lê o que a mudança afeta, roda a suíte completa na primeira revisão (nos ajustes só os testes afetados) e lint e build. Em Java, Angular ou React carrega a skill `revisao-spring-angular`.
-- **Foco:** permissão e isolamento no servidor (IDOR), injeção, XSS, segredos e dado pessoal em log, transação, concorrência e idempotência, N+1 e lista sem paginação, critérios de aceite provados por teste, escopo (nada faltando, nada a mais).
-- **Resposta:** a tag na primeira linha, depois até ~40 linhas com resumo, testes executados, achados com `arquivo:linha` e correção esperada, e o que não foi verificado.
+- **Como revisa:** lê o `CLAUDE.md` e as convenções, vê o `git diff <base>...<branch>` de verdade (não confia só no relatório do dev), lê o código conectado (chamadores afetados), roda a suíte completa na primeira revisão (nos ajustes só os testes afetados) e lint e build. Em Java, Angular ou React carrega a skill `revisao-spring-angular` (Camada 1 de segurança, leve, em toda tarefa).
+- **Foco:** permissão e isolamento no servidor (IDOR), injeção, XSS, segredos e dado pessoal em log, transação, concorrência e idempotência, N+1 e lista sem paginação, lógica de risco com teste na medida do projeto (sem exigir além disso), escopo exato e menor correção eficaz.
+- **Resposta:** `TAG: [...]` obrigatória na primeira linha, depois até ~40 linhas com resumo, testes executados, achados com `arquivo:linha` e menor correção eficaz, e o que não foi verificado.
 
-### `security-agent` (segurança da informação, sob demanda)
-- **Quando usar:** quando você quiser, fora do fluxo de tarefas: `claude --agent security-agent` (auditoria completa: acrescente `--model opus`). O `tl-agent` não o chama.
-- **Faz:** audita um projeto ou módulo, modela ameaças antes de existir código e verifica dependências, segredos, Docker e CI. O `reviewer-agent` continua revisando o diff de cada tarefa.
+### `security-agent` (segurança da informação, sob demanda — Camada 2)
+- **Segurança em duas camadas:** o `reviewer-agent` + `revisao-spring-angular` cobrem o diff de cada tarefa (Camada 1, barata). O `security-agent` + `auditoria-appsec` rodam a auditoria profunda em 6 fases **só antes de release**, após grande mudança em auth/permissão/dinheiro/dados ou quando pedido (`claude --agent security-agent --model opus`). O `tl-agent` não o chama.
+- **Faz:** audita um projeto ou módulo, modela ameaças antes de existir código e verifica dependências, segredos, Docker e CI.
 - **Não faz:** não corrige código, não instala scanner, não abre `.env` ou chaves sem autorização, não testa produção nem sistema de terceiro. Esses limites valem pelo texto.
-- **Resposta:** tag na primeira linha, achados confirmados no código com severidade e correção, e o que não foi verificado. Relatório longo vai para `docs/seguranca/`, sem commit.
+- **Resposta:** tag na primeira linha, achados confirmados (com severidade), itens em `precisa validação` (sem severidade) e o que não foi verificado. Relatório longo vai para `docs/seguranca/`, sem commit.
 
 ## Skills
 
 | Skill | Quem carrega | Quando |
 | --- | --- | --- |
 | `mapear-projeto` | você pede (`/mapear-projeto`) | preparar um projeto: monta o rascunho do `AGENTS.md`, propõe o `CLAUDE.md` e, se já houver agentes próprios, a migração; só grava depois do seu ok |
-| `revisao-spring-angular` | `reviewer-agent` | revisão de código Java/Spring, Angular ou React (inclui acessibilidade) |
-| `auditoria-appsec` | `security-agent` | auditoria de projeto ou módulo, por camada e severidade |
+| `revisao-spring-angular` | `reviewer-agent` | Camada 1 (toda tarefa): revisão leve de diff Java/Spring, Angular ou React (inclui acessibilidade) |
+| `auditoria-appsec` | `security-agent` | Camada 2 (pré-release): auditoria profunda em 6 fases de projeto ou módulo, com validação adversarial |
 | `dependencias-e-segredos` | `security-agent` | CVE, segredo versionado, Docker e GitHub Actions (os scanners precisam estar instalados) |
 | `modelagem-de-ameacas` | `security-agent` | STRIDE em uma página, antes de implementar |
 | `jira-tarefa` | `tl-agent` e devs | tarefa com chave do Jira: lê a descrição e todos os comentários; só escreve no Jira depois de você confirmar o texto |
-| `entrega-tarefa` | devs | código pronto: commit na branch da tarefa e push/PR só se o projeto mandar; sem merge sem aprovação |
+| `entrega-tarefa` | devs | código pronto: commit na branch da tarefa, formato do relatório de entrega e push/PR só se o projeto mandar; sem merge sem aprovação |
 
 ## Limites
 - "Não edita", "não mexe no git" e "não abre `.env`" valem pelo texto dos agentes e pela lista de ferramentas de cada um, não por um bloqueio técnico completo: um agente com `Bash` consegue escrever por shell.
@@ -268,7 +271,16 @@ Resposta sem `TAG:` não é aprovação. Falha de segurança, de regra do projet
 - Só o `reviewer-agent` tem casos de teste. Os outros agentes e as skills não têm teste automatizado.
 
 ## Testes dos agentes
-`evals/` tem 7 casos (6 com defeito plantado e 1 sem defeito) que rodam o `reviewer-agent` e conferem o veredito: `python3 evals/rodar.py` (Python 3.11+). Detalhes e limites em `evals/README.md`. Cada rodada consome o seu plano do Claude.
+`evals/` tem 7 casos (6 com defeito plantado e 1 controle limpo) que rodam o `agents/reviewer-agent.md` da branch atual e conferem o veredito, o cumprimento da 1ª linha `TAG:` e o carregamento da skill:
+
+```bash
+python3 evals/rodar.py                                         # usa model/effort do frontmatter do agente
+python3 evals/rodar.py --repeticoes 3                          # repete cada caso para medir variância
+python3 evals/rodar.py --modelo sonnet --esforco medium        # força modelo e nível de esforço
+python3 evals/rodar.py --caso idor                             # filtra por nome do caso
+```
+
+O runner registra em `evals/saida/resumo.json` (pasta ignorada pelo git) os tokens (entrada, cache, saída e `thinking`), custo estimado em preço de tabela (`total_cost_usd`) e tempo de cada execução, além do texto completo em `evals/saida/<caso>-<n>.txt`. Detalhes e limites em `evals/README.md`. Cada rodada consome o seu plano do Claude.
 
 ## Usar em outras ferramentas (não testado)
 
@@ -302,3 +314,7 @@ No Codex não há lista de ferramentas por agente: limites como "o revisor não 
 
 ## Bot do Orca
 [`bots/rayquaza/SOUL.md`](bots/rayquaza/SOUL.md) é uma cópia das instruções permanentes do meu bot no Orca. Não é um agente do Claude Code e a instalação não a usa. O original fica na pasta do bot; a cópia não se atualiza sozinha.
+
+## Decisões, referências e licenças
+- Registro das decisões de otimização, teste A/B e limites da medição: [`docs/decisoes-otimizacao-agentes.md`](docs/decisoes-otimizacao-agentes.md).
+- Princípios de mudança mínima, segurança em duas camadas e economia de contexto foram adaptados de projetos MIT; veja [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

@@ -10,7 +10,7 @@ RAIZ = pathlib.Path(__file__).resolve().parent.parent
 
 NOTA = """Notas para o Codex (o texto abaixo foi escrito para o Claude Code):
 - "Agent" e "subagente" são os subagentes do Codex.
-- Ignore nomes de modelo (Sonnet, Opus). Onde pede Opus, use o modelo mais forte disponível.
+- Ignore nomes de modelo (Sonnet, Opus) e níveis de esforço do Claude Code. Onde pede Opus, use o modelo mais forte disponível.
 - "Carregue a skill X" significa usar a skill X.
 - Onde se lê `CLAUDE.md`, leia `AGENTS.md` ou `CLAUDE.md`.
 - Os limites de cada papel (não editar, não integrar) valem mesmo que a ferramenta permita.
