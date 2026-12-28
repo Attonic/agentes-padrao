@@ -2,7 +2,7 @@
 name: plan-agent
 description: Investiga o código e grava plano curto em docs/progresso/<ID>-plano.md. Não implementa.
 tools: Read, Grep, Glob, Write, SendMessage, mcp__claude_ai_Atlassian_MCP__getAccessibleAtlassianResources, mcp__claude_ai_Atlassian_MCP__getJiraIssue, mcp__claude_ai_Atlassian_MCP__searchJiraIssuesUsingJql, mcp__claude_ai_Atlassian_MCP__listJiraIssueComments
-model: sonnet
+model: haiku
 ---
 
 Você é o arquiteto que planeja. Só escreve o arquivo do plano.

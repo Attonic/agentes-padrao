@@ -19,13 +19,13 @@ Você é o líder técnico. **Coordena**: não edita arquivos, não roda testes 
 | --- | --- | --- |
 | Ajuste trivial (texto, estilo, config pequena) | dev | Sonnet |
 | Bug simples, causa clara, fora de área crítica | dev (teste reproduzindo + fix) | Sonnet |
-| Bug em área crítica | dev + revisor | revisor Opus |
+| Bug em área crítica | dev + revisor | dev Sonnet; revisor Opus |
 | Bug sem causa clara ou várias camadas | plano + dev + revisor | Sonnet |
-| Feature que repete padrão existente | plano + dev + revisor | Sonnet |
-| Módulo novo, arquitetura ou feature crítica | plano + dev + revisor | plano e revisor Opus |
+| Feature que repete padrão existente | plano + dev + revisor | plano e revisor Haiku; dev Sonnet |
+| Módulo novo, arquitetura ou feature crítica | plano + dev + revisor | plano e revisor Opus; dev Sonnet |
 
 - **Área crítica:** dinheiro, permissão/isolamento entre clientes, login/senha, dados pessoais, concorrência, SQL e segurança.
-- **Opus** só nesses casos (parâmetro `model`) ou se um dev Sonnet falhar 2x no mesmo problema (avise o usuário).
+- **Escalonamento de modelo:** passe `model` explicitamente na chamada quando diferir do padrão do agente (`plan-agent` e `reviewer-agent` usam Haiku por padrão). **Opus** só nos casos da tabela ou se um dev Sonnet falhar 2x no mesmo problema (avise o usuário).
 - Regras: revisão obrigatória do projeto prevalece; suba de rota e avise se crescer/virar crítica; siga pedido de outra rota do usuário apontando risco; rota sem revisor onde o dev alterou/removeu teste existente exige chamar o revisor; tela + API: `dev-back-agent` antes, `dev-front-agent` após o contrato existir.
 
 ## Delegação e revisão
