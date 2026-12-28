@@ -6,7 +6,7 @@ Cada caso em casos/<nome>/ tem:
   mudanca/       arquivos que a mudança cria ou sobrescreve (vira o commit de feature/mudanca)
   esperado.json  tags aceitas, achados esperados (arquivo + regex) e skill esperada
 
-Uso: python3 evals/rodar.py [--caso TEXTO] [--repeticoes N] [--modelo NOME] [--timeout S]
+Uso: python3 evals/rodar.py [--caso TEXTO] [--repeticoes N] [--modelo NOME] [--esforco NIVEL] [--timeout S]
 Custo: cada execução é uma revisão real, e consome o seu plano do Claude.
 """
 import argparse
@@ -17,6 +17,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unicodedata
 
 RAIZ = pathlib.Path(__file__).resolve().parent
@@ -57,22 +58,35 @@ def montar_repo(caso, repo):
 
 
 def analisar(saida):
-    texto, skills = "", []
+    texto, skills, uso = "", [], {}
     for linha in saida.splitlines():
         try:
             evento = json.loads(linha)
         except ValueError:
             continue
-        if evento.get("type") == "result" and isinstance(evento.get("result"), str):
-            texto = evento["result"]
+        if evento.get("type") == "result":
+            if isinstance(evento.get("result"), str):
+                texto = evento["result"]
+            u = evento.get("usage") or {}
+            modelos = list((evento.get("modelUsage") or {}).keys())
+            uso = {
+                "modelo": modelos[0] if modelos else "",
+                "input": u.get("input_tokens", 0),
+                "cache_criacao": u.get("cache_creation_input_tokens", 0),
+                "cache_leitura": u.get("cache_read_input_tokens", 0),
+                "output": u.get("output_tokens", 0),
+                "thinking": (u.get("output_tokens_details") or {}).get("thinking_tokens", 0),
+                "custo_usd": evento.get("total_cost_usd", 0.0),
+                "duracao_ms": evento.get("duration_ms", 0),
+            }
         elif evento.get("type") == "assistant":
             for item in evento.get("message", {}).get("content", []):
                 if isinstance(item, dict) and item.get("type") == "tool_use" and item.get("name") == "Skill":
                     skills.append(json.dumps(item.get("input", {}), ensure_ascii=False))
-    return texto, skills
+    return texto, skills, uso
 
 
-def executar(caso, modelo, limite):
+def executar(caso, modelo, esforco, limite):
     with tempfile.TemporaryDirectory(prefix="eval-reviewer-") as tmp:
         repo = pathlib.Path(tmp)
         montar_repo(caso, repo)
@@ -80,13 +94,18 @@ def executar(caso, modelo, limite):
                "--output-format", "stream-json", "--verbose", "--no-session-persistence"]
         if modelo:
             cmd += ["--model", modelo]
+        if esforco:
+            cmd += ["--effort", esforco]
+        t0 = time.monotonic()
         try:
             proc = subprocess.run(cmd, cwd=repo, capture_output=True, text=True, timeout=limite)
         except subprocess.TimeoutExpired:
-            return "", [], "tempo esgotado"
-        texto, skills = analisar(proc.stdout)
+            return "", [], {"wall_ms": round((time.monotonic() - t0) * 1000)}, "tempo esgotado"
+        wall_ms = round((time.monotonic() - t0) * 1000)
+        texto, skills, uso = analisar(proc.stdout)
+        uso["wall_ms"] = wall_ms
         erro = "" if texto else (proc.stderr.strip()[-300:] or "sem resposta")
-        return texto, skills, erro
+        return texto, skills, uso, erro
 
 
 def conferir(esperado, texto, skills):
@@ -108,6 +127,7 @@ def main():
     ap.add_argument("--caso", default="", help="roda só os casos cujo nome contém este texto")
     ap.add_argument("--repeticoes", type=int, default=1)
     ap.add_argument("--modelo", default="", help="repassado a claude --model; vazio usa o do agente")
+    ap.add_argument("--esforco", default="", help="repassado a claude --effort (low, medium, high, xhigh, max)")
     ap.add_argument("--timeout", type=int, default=900)
     args = ap.parse_args()
 
@@ -116,20 +136,35 @@ def main():
         sys.exit("nenhum caso encontrado")
     SAIDA.mkdir(exist_ok=True)
     total = aprovados = 0
-    print(f"{'caso':34} {'tag':14} {'skill':7} resultado")
+    registros = []
+    print(f"{'caso':34} {'tag':14} {'skill':7} {'tempo':>6} {'custo':>8} resultado")
     for caso in casos:
         esperado = json.loads((caso / "esperado.json").read_text(encoding="utf-8"))
         for n in range(1, args.repeticoes + 1):
-            texto, skills, erro = executar(caso, args.modelo, args.timeout)
+            texto, skills, uso, erro = executar(caso, args.modelo, args.esforco, args.timeout)
             (SAIDA / f"{caso.name}-{n}.txt").write_text(
-                f"skills: {skills}\nerro: {erro}\n\n{texto}\n", encoding="utf-8")
+                f"skills: {skills}\nuso: {json.dumps(uso, ensure_ascii=False)}\nerro: {erro}\n\n{texto}\n",
+                encoding="utf-8")
             tag, carregou, falhas = conferir(esperado, texto, skills) if texto else ("", None, [erro])
+            tag_linha1 = bool(re.match(r"^TAG:\s*\[[^\]]+\]", texto.lstrip()))
             total += 1
             ok = not falhas
             aprovados += ok
             skill = "-" if carregou is None else ("sim" if carregou else "não")
-            print(f"{caso.name:34} {tag or '-':14} {skill:7} {'OK' if ok else 'FALHOU: ' + '; '.join(falhas)}")
-    print(f"\n{aprovados}/{total} execuções conforme o esperado. Saídas completas em evals/saida/.")
+            seg = uso.get("wall_ms", 0) / 1000
+            custo = uso.get("custo_usd", 0.0)
+            registros.append({
+                "caso": caso.name, "repeticao": n, "ok": ok, "tag": tag,
+                "tag_primeira_linha": tag_linha1, "skill_carregada": carregou,
+                "falhas": falhas, "uso": uso,
+            })
+            print(f"{caso.name:34} {tag or '-':14} {skill:7} {seg:5.1f}s ${custo:6.4f} {'OK' if ok else 'FALHOU: ' + '; '.join(falhas)}")
+    (SAIDA / "resumo.json").write_text(json.dumps(registros, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    ent = sum(r["uso"].get("input", 0) + r["uso"].get("cache_criacao", 0) + r["uso"].get("cache_leitura", 0) for r in registros)
+    sai = sum(r["uso"].get("output", 0) for r in registros)
+    custo_tot = sum(r["uso"].get("custo_usd", 0.0) for r in registros)
+    seg_tot = sum(r["uso"].get("wall_ms", 0) for r in registros) / 1000
+    print(f"\n{aprovados}/{total} execuções conforme o esperado. Tokens: entrada={ent} saída={sai} total={ent+sai}. Custo: ${custo_tot:.4f}. Tempo: {seg_tot:.1f}s. Saídas em evals/saida/.")
     sys.exit(0 if aprovados == total else 1)
 
 
