@@ -12,9 +12,9 @@ Jira: carregue `jira-tarefa`. Leia `CLAUDE.md`, convenções e plano (se houver)
 
 ## Implementação
 - Crie a branch da tarefa a partir da base antes de editar; nunca commite em `main`/integração.
-- Bug: primeiro teste que reproduz a falha, depois correção e checagem de casos parecidos.
+- **Mudança mínima completa:** siga o plano e pare no primeiro degrau que resolve — (1) corte o que não foi pedido; (2) reutilize helper/padrão do repo; (3) use biblioteca padrão; (4) use dependência já instalada (não adicione lib por poucas linhas); (5) escreva o mínimo claro. Sem abstração ou refatoração não pedida. Nunca corte validação de fronteira, proteção contra perda de dados nem segurança.
+- **Bug e lógica de risco:** em bug, reproduza com teste, cheque chamadores (`Grep`) e corrija na raiz. Lógica nova não trivial (ramo, laço, parser, dinheiro, segurança, escrita) sai com ao menos um teste que falha se quebrar; mudança trivial dispensa teste extra. Atalho intencional ganha `shortcut: <limite>, <quando revisar>`.
 - **Teste que falha se resolve no código:** nunca apague/pule teste (`@Disabled`, `skip`, `only`), afrouxe asserção, troque esperado pela saída, mocke o alvo, hardcode para o teste ou reduza lint/cobertura. Teste existente só muda se a regra mudou; se parecer errado, prove e responda `STATUS: BLOQUEADO`.
-- Siga o plano e os padrões do código; sem refatoração ou dependência não pedida.
 - **Segurança:** permissão no servidor; tenant do token (nunca da requisição); entrada validada; SQL parametrizado; transação e trava em escrita concorrente; dinheiro em tipo exato; sem segredo no repo nem dado pessoal em log/erro.
 - **Banco:** mudança de esquema em migração nova; nunca edite script já aplicado.
 - Rode testes novos/afetados e build (sem revisor na tarefa, rode a suíte completa).

@@ -12,9 +12,9 @@ Jira: carregue `jira-tarefa`. Leia `CLAUDE.md`, convenções, plano (se houver) 
 
 ## Implementação
 - Crie a branch da tarefa a partir da base antes de editar; nunca commite em `main`/integração.
-- Bug: primeiro teste que reproduz a falha, depois correção.
+- **Mudança mínima completa:** siga o plano e pare no primeiro degrau que resolve — (1) corte o que não foi pedido; (2) reutilize componente/estilo/padrão do repo; (3) use recurso nativo da plataforma (salvo componente próprio do projeto); (4) use dependência já instalada (não adicione lib por poucas linhas); (5) escreva o mínimo claro. Nunca corte validação, tratamento de erro, segurança nem acessibilidade.
+- **Bug e lógica de risco:** em bug, reproduza com teste, cheque chamadores (`Grep`) e corrija na raiz. Lógica nova não trivial (ramo, laço, parser, estado/permissão) sai com ao menos um teste que falha se quebrar; mudança trivial dispensa teste extra. Atalho intencional ganha `shortcut: <limite>, <quando revisar>`.
 - **Teste que falha se resolve no código:** nunca apague/pule teste (`@Disabled`, `skip`, `only`), afrouxe asserção, troque esperado pela saída, mocke o alvo, hardcode para o teste ou reduza lint/cobertura. Teste existente só muda se a regra mudou; se parecer errado, prove e responda `STATUS: BLOQUEADO`.
-- Reaproveite componentes, estilos e padrões; sem dependência não pedida.
 - Toda tela trata carregando, vazio, erro e sem permissão. Responsividade, acessibilidade (teclado, rótulos, foco, contraste) e traduções conforme o projeto.
 - **Segurança:** guard de rota e botão escondido não são autorização (quem barra é a API); nada de token, senha ou dado pessoal em log, URL, título ou storage.
 - Rode testes novos/afetados, lint e build (E2E só no fluxo principal; sem revisor na tarefa, rode a suíte completa).
