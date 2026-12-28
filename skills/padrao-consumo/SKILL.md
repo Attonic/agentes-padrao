@@ -16,7 +16,7 @@ Pergunte ao usuário: **quais modelos serão usados?** (ex.: Claude Sonnet, Clau
    - chave que já existe com outro valor: mostre o atual e o proposto e só troque com ok;
    - esforço `high` só em segurança, migração ou bug difícil.
 2. **Claude Sonnet:** deixe a compactação automática em `auto` (compacta em torno de 365 mil). Não há valor oficial do limite documentado localmente: não afirme um.
-3. **Uma sessão por tarefa.** Ao terminar, anote o checkpoint (palácio de memória; sem ele, `docs/progresso/<ID>.md`) e abra uma sessão nova. Não retome sessão grande depois de pausa: o cache se perde e o contexto inteiro é cobrado de novo.
+3. **Uma sessão por tarefa.** Ao terminar, anote o checkpoint (em `docs/progresso/<ID>.md` ou na memória que você já usa) e abra uma sessão nova. Não retome sessão grande depois de pausa: o cache se perde e o contexto inteiro é cobrado de novo.
 4. **Saídas curtas:** `git diff --stat` primeiro, depois o diff por arquivo; build e teste em modo silencioso, mostrando só o fim e os erros.
 5. **Esperar** com uma chamada longa, não várias curtas.
 6. **Docs com mais de ~20 KB:** não leia por inteiro, só a seção necessária. Histórico fica em arquivo separado do documento vivo.
