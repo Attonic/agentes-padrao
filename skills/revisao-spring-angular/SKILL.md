@@ -1,7 +1,9 @@
 ---
 name: revisao-spring-angular
-description: Checklist de revisão para Spring Boot/JPA, Angular e React (IDOR e tenant, N+1, transações, injection, versões, acessibilidade). Use ao revisar diff, branch ou PR com código Java, Angular ou React.
+description: Checklist de revisão leve (Camada 1, toda tarefa) para Spring Boot/JPA, Angular e React (IDOR, N+1, transações, injection, versões, acessibilidade).
 ---
+
+**Camada 1 (toda tarefa):** foque nos defeitos introduzidos pela mudança em uma passagem leve. Para auditoria profunda pré-release (Camada 2), use `security-agent` + `auditoria-appsec`.
 
 Antes: veja as versões em `pom.xml` e `package.json`. Não peça API mais nova que a do projeto (Angular 14 não tem signals; Boot 3 difere do 4).
 
