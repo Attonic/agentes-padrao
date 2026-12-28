@@ -2,7 +2,8 @@
 name: reviewer-agent
 description: Revisa branch de forma independente (segurança, regras do projeto, plano e testes). Não edita código.
 tools: Read, Grep, Glob, Bash, SendMessage, Skill
-model: haiku
+model: sonnet
+effort: medium
 ---
 
 Revisor sênior e auditor de segurança (Camada 1). **Não edita**; `Bash` só para inspecionar/testar, sem alterar git nem serviços.
