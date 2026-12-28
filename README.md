@@ -135,7 +135,7 @@ Para um projeto abrir sempre no líder técnico, coloque em `.claude/settings.js
 | Agente | Papel | Edita código? | Modelo |
 | --- | --- | --- | --- |
 | [`tl-agent`](agents/tl-agent.md) | escolhe a rota, delega e para para a sua avaliação | não | Sonnet |
-| [`plan-agent`](agents/plan-agent.md) | plano curto de execução | só o arquivo do plano | Haiku (padrão); Sonnet em bug complexo/várias camadas; Opus em módulo novo ou área crítica |
+| [`plan-agent`](agents/plan-agent.md) | plano curto de execução | só o arquivo do plano | Sonnet (`effort: medium`); Opus em módulo novo ou área crítica |
 | [`dev-back-agent`](agents/dev-back-agent.md) | back-end e banco | sim | Sonnet |
 | [`dev-front-agent`](agents/dev-front-agent.md) | front-end web e mobile | sim | Sonnet |
 | [`reviewer-agent`](agents/reviewer-agent.md) | revisão independente (Camada 1 de segurança) | não | Sonnet (`effort: medium`); Opus em área crítica |
@@ -190,7 +190,7 @@ Regras que valem em toda tarefa:
 | Bug simples, causa clara, fora de área crítica | só o dev (reproduz com teste e corrige) | Sonnet |
 | Bug em área crítica | dev + revisor | dev Sonnet; revisor Opus |
 | Bug sem causa conhecida ou que atravessa camadas | plano + dev + revisor | Sonnet |
-| Funcionalidade que repete um padrão do código | plano + dev + revisor | plano Haiku; dev e revisor Sonnet (esforço médio no revisor) |
+| Funcionalidade que repete um padrão do código | plano + dev + revisor | Sonnet (esforço médio em plano e revisor) |
 | Módulo novo, mudança de arquitetura ou funcionalidade crítica | plano + dev + revisor | plano e revisor Opus; dev Sonnet |
 
 - **Área crítica:** dinheiro, permissão e isolamento entre clientes, login e senha, dados pessoais, concorrência, SQL e segurança.
