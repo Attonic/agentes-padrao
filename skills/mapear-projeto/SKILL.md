@@ -3,6 +3,7 @@ name: mapear-projeto
 description: Prepara um projeto para os agentes padrão. Gera o rascunho do AGENTS.md (stack, versões, comandos, git, testes) e, se o projeto já tem agentes ou skills próprios, propõe a migração. Use quando o projeto não tem AGENTS.md nem CLAUDE.md, ou quando pedirem para mapear, preparar ou migrar um projeto.
 ---
 
+0. Primeira vez do usuário com os agentes (ou sem padrão de consumo em `~/.codex/AGENTS.md` / `~/.claude/CLAUDE.md`): use a skill `padrao-consumo`, que pergunta quais modelos serão usados.
 1. Se já existe `AGENTS.md` ou `CLAUDE.md`, proponha só o que falta, como diff.
 2. Leia: README, `AGENTS.md`, arquivos de build (`pom.xml`, `package.json`, `pubspec.yaml`), compose, CI (`Jenkinsfile`, `bitbucket-pipelines.yml`), `git branch -a`, `git log -15`. Nunca leia `.env` nem chaves; de `application*.yml`, não copie valores.
 3. Registre só o que viu, com `arquivo:linha`. O que não der para confirmar vai em "A confirmar". Comando que você não rodou é marcado "não testado".

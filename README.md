@@ -1,6 +1,6 @@
 # Meus agentes padrão
 
-Seis agentes e sete skills para o [Claude Code](https://code.claude.com/docs): um líder técnico que coordena, quem planeja, quem implementa, quem revisa e um especialista em segurança. Instale uma vez no seu computador e use em qualquer projeto.
+Seis agentes e oito skills para o [Claude Code](https://code.claude.com/docs): um líder técnico que coordena, quem planeja, quem implementa, quem revisa e um especialista em segurança. Instale uma vez no seu computador e use em qualquer projeto.
 
 Os agentes são genéricos. O que é de cada projeto fica no `CLAUDE.md` dele, e o documento do projeto sempre prevalece sobre estes arquivos. A revisão e a segurança têm checklist só para algumas stacks: veja a [cobertura](#cobertura-por-stack).
 
@@ -26,6 +26,9 @@ ln -s ~/Projetos/agentes-padrao/agents/*.md ~/.claude/agents/
 ln -s ~/Projetos/agentes-padrao/skills/* ~/.claude/skills/
 ```
 Se você já tem um arquivo com o mesmo nome, o `ln` avisa e não sobrescreve: o seu continua valendo. Clonando em outra pasta, troque o caminho nos comandos.
+
+### Padrão de consumo de tokens
+Depois de instalar, rode `/padrao-consumo` no Claude Code (no Codex, peça para usar a skill). Ela pergunta quais modelos você vai usar; o padrão só é aplicado para Claude Sonnet e GPT Sol, e diz o que mudou.
 
 ### Atualizar
 ```bash
@@ -257,6 +260,7 @@ Resposta sem `TAG:` não é aprovação. Falha de segurança, de regra do projet
 
 | Skill | Quem carrega | Quando |
 | --- | --- | --- |
+| `padrao-consumo` | você pede (`/padrao-consumo`) ou a `mapear-projeto` | começar a usar os agentes: pergunta os modelos e aplica o padrão de consumo de tokens (Sonnet e Sol) |
 | `mapear-projeto` | você pede (`/mapear-projeto`) | preparar um projeto: monta o rascunho do `AGENTS.md`, propõe o `CLAUDE.md` e, se já houver agentes próprios, a migração; só grava depois do seu ok |
 | `revisao-spring-angular` | `reviewer-agent` | Camada 1 (toda tarefa): revisão leve de diff Java/Spring, Angular ou React (inclui acessibilidade) |
 | `auditoria-appsec` | `security-agent` | Camada 2 (pré-release): auditoria profunda em 6 fases de projeto ou módulo, com validação adversarial |
