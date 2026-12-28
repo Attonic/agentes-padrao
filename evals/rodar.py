@@ -22,6 +22,7 @@ import unicodedata
 RAIZ = pathlib.Path(__file__).resolve().parent
 CASOS = RAIZ / "casos"
 SAIDA = RAIZ / "saida"
+AGENTE = RAIZ.parent / "agents" / "reviewer-agent.md"
 PROMPT = "Revise a branch feature/mudanca contra main neste repositório, no formato do seu papel."
 FERRAMENTAS = "Read,Grep,Glob,Skill,Bash(git diff:*),Bash(git log:*),Bash(git status:*),Bash(git show:*)"
 GIT = ["git", "-c", "user.name=avaliacao", "-c", "user.email=avaliacao@example.invalid"]
@@ -47,6 +48,12 @@ def montar_repo(caso, repo):
     git(repo, "read-tree", "--empty")
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "mudanca")
+    if AGENTE.is_file():
+        destino = repo / ".claude" / "agents" / AGENTE.name
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(AGENTE, destino)
+        with (repo / ".git" / "info" / "exclude").open("a", encoding="utf-8") as f:
+            f.write("\n.claude/\n")
 
 
 def analisar(saida):
