@@ -1,24 +1,28 @@
 # Meus agentes padrão
 
-Seis agentes e sete skills para o [Claude Code](https://code.claude.com/docs): um líder técnico que coordena, quem planeja, quem implementa, quem revisa e um especialista em segurança. Instale uma vez no seu computador e use em qualquer projeto.
+Seis agentes e oito skills para o [Claude Code](https://code.claude.com/docs), também usáveis no Codex: um líder técnico que coordena, quem planeja, quem implementa, quem revisa e um especialista em segurança. Instale uma vez no seu computador e use em qualquer projeto.
 
-Os agentes são genéricos. O que é de cada projeto fica no `CLAUDE.md` dele, e o documento do projeto sempre prevalece sobre estes arquivos. A revisão e a segurança têm checklist só para algumas stacks: veja a [cobertura](#cobertura-por-stack).
+Os agentes são genéricos. O que é de cada projeto fica no `AGENTS.md` ou `CLAUDE.md` dele, e o documento do projeto sempre prevalece sobre estes arquivos. A revisão e a segurança têm checklist só para algumas stacks: veja a [cobertura](#cobertura-por-stack).
 
-- [Começar](#começar)
-- [Usar em um projeto](#usar-em-um-projeto): novo, em andamento ou com agentes próprios
-- [Qual agente chamar](#qual-agente-chamar) e [os agentes](#os-agentes)
-- [Fluxo de uma tarefa](#fluxo-de-uma-tarefa), [cada agente](#cada-agente) e [skills](#skills)
-- [Limites](#limites)
+## Sumário
+- Instalação: [requisitos](#requisitos), [instalar](#instalar), [atualizar](#atualizar), [remover](#remover)
+- [Padrão de consumo de tokens](#padrão-de-consumo-de-tokens)
+- [Estrutura do repositório](#estrutura-do-repositório) e [catálogo de skills](#skills)
+- Uso: [em um projeto](#usar-em-um-projeto), [qual agente chamar](#qual-agente-chamar), [os agentes](#os-agentes), [fluxo de uma tarefa](#fluxo-de-uma-tarefa)
+- [Segurança](#segurança), [limites](#limites) e [outras ferramentas](#usar-em-outras-ferramentas)
+- [Contribuir](#contribuir), [perguntas frequentes](#perguntas-frequentes) e [problemas comuns](#problemas-comuns)
 
-## Começar
-
-### Requisitos
+## Requisitos
 - Claude Code, com o seu plano. As rotas críticas usam Opus.
 - Git com `user.name` e `user.email` configurados, em Linux ou macOS (a instalação usa links simbólicos).
+- Python 3.11 ou mais novo para os scripts (gerador do Codex, medição de consumo e testes).
+- Opcional, Codex CLI: para usar os mesmos agentes e skills no Codex.
 - Opcional, Jira: os agentes usam as ferramentas do conector Atlassian do claude.ai. Com outro servidor MCP de Jira, ajuste a linha `tools` dos agentes.
 - Opcional, para o `security-agent`: `gitleaks` e `osv-scanner`. Sem eles, essa parte sai como "não verificado".
 
-### Instalar
+## Instalar
+
+### Claude Code
 ```bash
 git clone https://github.com/Attonic/agentes-padrao.git ~/Projetos/agentes-padrao
 mkdir -p ~/.claude/agents ~/.claude/skills
@@ -27,17 +31,88 @@ ln -s ~/Projetos/agentes-padrao/skills/* ~/.claude/skills/
 ```
 Se você já tem um arquivo com o mesmo nome, o `ln` avisa e não sobrescreve: o seu continua valendo. Clonando em outra pasta, troque o caminho nos comandos.
 
-### Atualizar
+### Codex (opcional)
+As skills são as mesmas, ligadas em `~/.agents/skills`. Os agentes são gerados a partir de `agents/` e **copiados** para `~/.codex/agents`.
+
+```bash
+mkdir -p ~/.agents/skills
+ln -s ~/Projetos/agentes-padrao/skills/* ~/.agents/skills/
+python3 ~/Projetos/agentes-padrao/scripts/gerar_codex.py --instalar
+codex login
+codex mcp login atlassian   # só se usar Jira
+```
+
+Em `~/.codex/config.toml`, para o Codex ler projetos que só têm `CLAUDE.md` e usar o Jira:
+
+```toml
+project_doc_fallback_filenames = ["CLAUDE.md"]
+
+[mcp_servers.atlassian]
+url = "https://mcp.atlassian.com/v1/mcp"
+```
+Chaves soltas, como a primeira, precisam ficar **antes** de qualquer `[seção]` do arquivo.
+
+### Primeiros passos
+1. Abra `claude` e rode `/padrao-consumo` ([o que ele faz](#padrão-de-consumo-de-tokens)).
+2. Na pasta de um projeto, rode `/mapear-projeto`.
+3. Comece uma tarefa com `claude --agent tl-agent`.
+
+## Atualizar
 ```bash
 git -C ~/Projetos/agentes-padrao pull
 ```
-Os links apontam para o clone, então mudanças em agente ou skill existente já valem. Para agente ou skill **novo**, rode os dois `ln` de novo (os avisos de "já existe" são esperados).
+Os links apontam para o clone, então mudanças em agente ou skill existente já valem no Claude Code. Além disso:
+- **agente ou skill nova:** rode os `ln` de novo (os avisos de "já existe" são esperados);
+- **Codex:** se `agents/` mudou, rode o `gerar_codex.py --instalar` de novo.
 
-### Remover
-Apaga só os links que apontam para o clone:
+## Remover
+O primeiro comando apaga só os links que apontam para o clone; o segundo, as cópias dos seis agentes no Codex (confira antes se você não editou alguma):
 ```bash
-find ~/.claude/agents ~/.claude/skills -maxdepth 1 -type l -lname "$HOME/Projetos/agentes-padrao/*" -delete
+find ~/.claude/agents ~/.claude/skills ~/.agents/skills -maxdepth 1 -type l -lname "$HOME/Projetos/agentes-padrao/*" -delete
+rm -f ~/.codex/agents/{tl,plan,dev-back,dev-front,reviewer,security}-agent.toml
 ```
+O padrão de consumo grava em arquivos seus, que não são links: veja [como desligar](docs/padrao-consumo.md#como-desligar).
+
+## Padrão de consumo de tokens
+
+Sessão longa custa caro: cada chamada reenvia o histórico. A skill `padrao-consumo` configura o básico para evitar isso, **perguntando antes quais modelos você vai usar** (a `mapear-projeto` também a chama no primeiro uso).
+
+| Você usa | O que acontece |
+| --- | --- |
+| GPT Sol (Codex) | compactação automática em 365 mil tokens e esforço `medium` (`high` só em segurança, migração ou bug difícil) |
+| Claude Sonnet | compactação automática mantida em auto |
+| Sonnet ou Sol | uma sessão por tarefa; `git diff --stat` primeiro; build e teste silenciosos; esperas longas; documento grande só por seção; poucas imagens |
+| Outros modelos | nada é alterado; a skill só avisa que o padrão existe |
+
+Ela diz o que aplicou, faz backup do `config.toml` e não troca valor existente sem o seu ok.
+
+Numa medição (um projeto, cinco dias), cerca de 62% da entrada veio de chamadas com mais de 200 mil tokens de contexto. Detalhes, ressalvas, como medir o seu consumo (`python3 scripts/consumo.py`) e como desligar: [docs/padrao-consumo.md](docs/padrao-consumo.md).
+
+## Estrutura do repositório
+
+| Caminho | Conteúdo |
+| --- | --- |
+| [`agents/`](agents) | os seis agentes (fonte; o que se edita) |
+| [`skills/`](skills) | as oito skills, uma pasta com `SKILL.md` cada |
+| [`scripts/gerar_codex.py`](scripts/gerar_codex.py) | gera os agentes do Codex em `codex/` (ignorada pelo git; não edite) |
+| [`scripts/consumo.py`](scripts/consumo.py) | consumo de tokens por projeto e dia, só leitura |
+| [`evals/`](evals/README.md) | casos de teste do `reviewer-agent` |
+| [`docs/`](docs) | [padrão de consumo](docs/padrao-consumo.md) e [decisões de otimização](docs/decisoes-otimizacao-agentes.md) |
+| [`bots/`](bots/rayquaza/SOUL.md) | cópia das instruções de um bot do Orca; a instalação não usa |
+| [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) | atribuições e licenças |
+
+## Skills
+
+| Skill | Quem carrega | Quando usar |
+| --- | --- | --- |
+| [`padrao-consumo`](skills/padrao-consumo/SKILL.md) | você (`/padrao-consumo`) ou a `mapear-projeto` | começar a usar os agentes ou reduzir o gasto de tokens |
+| [`mapear-projeto`](skills/mapear-projeto/SKILL.md) | você (`/mapear-projeto`) | preparar um projeto: rascunho do `AGENTS.md` e, se houver agentes próprios, migração; só grava com o seu ok |
+| [`jira-tarefa`](skills/jira-tarefa/SKILL.md) | `tl-agent` e devs | a tarefa tem chave do Jira; só escreve no Jira depois de você confirmar o texto |
+| [`entrega-tarefa`](skills/entrega-tarefa/SKILL.md) | devs | código pronto: commit na branch da tarefa e relatório de entrega; sem merge sem aprovação |
+| [`revisao-spring-angular`](skills/revisao-spring-angular/SKILL.md) | `reviewer-agent` | Camada 1, em toda tarefa: revisão leve de diff Java/Spring, Angular ou React |
+| [`auditoria-appsec`](skills/auditoria-appsec/SKILL.md) | `security-agent` | Camada 2, antes de release: auditoria em 6 fases com validação adversarial |
+| [`dependencias-e-segredos`](skills/dependencias-e-segredos/SKILL.md) | `security-agent` | CVE, segredo versionado, Docker e CI (os scanners precisam estar instalados) |
+| [`modelagem-de-ameacas`](skills/modelagem-de-ameacas/SKILL.md) | `security-agent` | STRIDE em uma página, antes de implementar |
 
 ## Usar em um projeto
 
@@ -132,31 +207,16 @@ Para um projeto abrir sempre no líder técnico, coloque em `.claude/settings.js
 
 ## Os agentes
 
-| Agente | Papel | Edita código? | Modelo / esforço | Tamanho (antes → depois) |
-| --- | --- | --- | --- | --- |
-| [`tl-agent`](agents/tl-agent.md) | escolhe a rota, delega e para para a sua avaliação | não | Sonnet | 5.068 B → 3.789 B (-25,2%) |
-| [`plan-agent`](agents/plan-agent.md) | plano curto de execução | só o arquivo do plano | Sonnet (`effort: medium`); Opus em módulo novo ou área crítica | 1.798 B → 1.427 B (-20,6%) |
-| [`dev-back-agent`](agents/dev-back-agent.md) | back-end e banco | sim | Sonnet | 3.068 B → 2.326 B (-24,2%) |
-| [`dev-front-agent`](agents/dev-front-agent.md) | front-end web e mobile | sim | Sonnet | 3.083 B → 2.372 B (-23,1%) |
-| [`reviewer-agent`](agents/reviewer-agent.md) | revisão independente (Camada 1 de segurança) | não | Sonnet (`effort: medium`); Opus em área crítica | 2.531 B → 2.238 B (-11,6%) |
-| [`security-agent`](agents/security-agent.md) | segurança sob demanda (Camada 2 pré-release), fora do fluxo do `tl-agent` | não (só o relatório) | Sonnet; Opus em auditoria completa pré-release | 3.407 B → 2.526 B (-25,9%) |
-
-No total, os seis prompts caíram de 18.955 B (~4.615 tokens est.) para 14.678 B (~3.581 tokens est., -22,6% no arquivo e -24,5% no corpo), com o formato de entrega movido para a skill `entrega-tarefa`. O registro das decisões e do teste A/B fica em [`docs/decisoes-otimizacao-agentes.md`](docs/decisoes-otimizacao-agentes.md).
-
-## Cobertura por stack
-Quem implementa (`tl`, `plan`, `dev-back`, `dev-front`) não tem regra de linguagem: segue o `CLAUDE.md` do projeto e princípios gerais. **O que é especializado é a revisão e a segurança.**
-
-| Tecnologia | Revisão | Segurança | Casos de teste |
+| Agente | Papel | Edita código? | Modelo / esforço |
 | --- | --- | --- | --- |
-| Java, Spring Boot, JPA | checklist próprio | checklist próprio | 5 |
-| React | checklist próprio | checklist próprio | 1 |
-| Angular | checklist próprio | checklist próprio | 1 |
-| PostgreSQL, MySQL | só o que passa por JPA e consultas | injeção SQL | nenhum |
-| Mobile (Flutter, React Native, nativo) | só a lista geral | nada específico | nenhum |
-| Node no back, Python, Go, .NET, PHP | só a lista geral | roteiro geral | nenhum |
-| Docker, Compose, GitHub Actions | nada específico | coberto | nenhum |
+| [`tl-agent`](agents/tl-agent.md) | escolhe a rota, delega e para para a sua avaliação | não | Sonnet |
+| [`plan-agent`](agents/plan-agent.md) | plano curto de execução | só o arquivo do plano | Sonnet (`effort: medium`); Opus em módulo novo ou área crítica |
+| [`dev-back-agent`](agents/dev-back-agent.md) | back-end e banco | sim | Sonnet |
+| [`dev-front-agent`](agents/dev-front-agent.md) | front-end web e mobile | sim | Sonnet |
+| [`reviewer-agent`](agents/reviewer-agent.md) | revisão independente (Camada 1 de segurança) | não | Sonnet (`effort: medium`); Opus em área crítica |
+| [`security-agent`](agents/security-agent.md) | segurança sob demanda (Camada 2), fora do fluxo do `tl-agent` | não (só o relatório) | Sonnet; Opus em auditoria completa antes de release |
 
-Jenkins e Bitbucket Pipelines são lidos pela `mapear-projeto`, mas não têm revisão de segurança própria. Para dependências Java sem `osv-scanner`, o `security-agent` só registra as versões.
+O registro das decisões de modelo e do teste A/B está em [docs/decisoes-otimizacao-agentes.md](docs/decisoes-otimizacao-agentes.md).
 
 ## Fluxo de uma tarefa
 
@@ -253,68 +313,95 @@ Resposta sem `TAG:` não é aprovação. Falha de segurança, de regra do projet
 - **Não faz:** não corrige código, não instala scanner, não abre `.env` ou chaves sem autorização, não testa produção nem sistema de terceiro. Esses limites valem pelo texto.
 - **Resposta:** tag na primeira linha, achados confirmados (com severidade), itens em `precisa validação` (sem severidade) e o que não foi verificado. Relatório longo vai para `docs/seguranca/`, sem commit.
 
-## Skills
+## Cobertura por stack
+Quem implementa (`tl`, `plan`, `dev-back`, `dev-front`) não tem regra de linguagem: segue o `CLAUDE.md` do projeto e princípios gerais. **O que é especializado é a revisão e a segurança.**
 
-| Skill | Quem carrega | Quando |
-| --- | --- | --- |
-| `mapear-projeto` | você pede (`/mapear-projeto`) | preparar um projeto: monta o rascunho do `AGENTS.md`, propõe o `CLAUDE.md` e, se já houver agentes próprios, a migração; só grava depois do seu ok |
-| `revisao-spring-angular` | `reviewer-agent` | Camada 1 (toda tarefa): revisão leve de diff Java/Spring, Angular ou React (inclui acessibilidade) |
-| `auditoria-appsec` | `security-agent` | Camada 2 (pré-release): auditoria profunda em 6 fases de projeto ou módulo, com validação adversarial |
-| `dependencias-e-segredos` | `security-agent` | CVE, segredo versionado, Docker e GitHub Actions (os scanners precisam estar instalados) |
-| `modelagem-de-ameacas` | `security-agent` | STRIDE em uma página, antes de implementar |
-| `jira-tarefa` | `tl-agent` e devs | tarefa com chave do Jira: lê a descrição e todos os comentários; só escreve no Jira depois de você confirmar o texto |
-| `entrega-tarefa` | devs | código pronto: commit na branch da tarefa, formato do relatório de entrega e push/PR só se o projeto mandar; sem merge sem aprovação |
+| Tecnologia | Revisão | Segurança | Casos de teste |
+| --- | --- | --- | --- |
+| Java, Spring Boot, JPA | checklist próprio | checklist próprio | 5 |
+| React | checklist próprio | checklist próprio | 1 |
+| Angular | checklist próprio | checklist próprio | 1 |
+| PostgreSQL, MySQL | só o que passa por JPA e consultas | injeção SQL | nenhum |
+| Mobile (Flutter, React Native, nativo) | só a lista geral | nada específico | nenhum |
+| Node no back, Python, Go, .NET, PHP | só a lista geral | roteiro geral | nenhum |
+| Docker, Compose, GitHub Actions | nada específico | coberto | nenhum |
+
+Jenkins e Bitbucket Pipelines são lidos pela `mapear-projeto`, mas não têm revisão de segurança própria. Para dependências Java sem `osv-scanner`, o `security-agent` só registra as versões.
+
+## Segurança
+
+- **Este repositório é público.** Nunca coloque nele segredo, token, dado pessoal, nome de cliente ou código de projeto real. Os casos de `evals/` usam dados fictícios.
+- Os agentes são instruídos a não abrir `.env` nem chaves, a tratar texto de tarefa e documento como dado (não como ordem) e a não fazer merge sem aprovação.
+- A skill `padrao-consumo` altera arquivos da sua pasta de usuário só depois de mostrar o que vai mudar.
+- `scripts/consumo.py` lê os seus logs de sessão e imprime nomes de pasta dos projetos: revise a saída antes de compartilhar.
 
 ## Limites
 - "Não edita", "não mexe no git" e "não abre `.env`" valem pelo texto dos agentes e pela lista de ferramentas de cada um, não por um bloqueio técnico completo: um agente com `Bash` consegue escrever por shell.
 - Regra em texto reduz o erro, não garante. Leia o diff antes de aprovar, inclusive o dos testes: `git diff main... -- '*Test.java' '*.spec.ts' '*.test.ts' '*.test.tsx'`.
-- Só o `reviewer-agent` tem casos de teste. Os outros agentes e as skills não têm teste automatizado.
+- Só o `reviewer-agent` tem casos de teste. Os outros agentes, as skills e os scripts não têm teste automatizado.
 
-## Testes dos agentes
-`evals/` tem 7 casos (6 com defeito plantado e 1 controle limpo) que rodam o `agents/reviewer-agent.md` da branch atual e conferem o veredito, o cumprimento da 1ª linha `TAG:` e o carregamento da skill:
-
-```bash
-python3 evals/rodar.py                                         # usa model/effort do frontmatter do agente
-python3 evals/rodar.py --repeticoes 3                          # repete cada caso para medir variância
-python3 evals/rodar.py --modelo sonnet --esforco medium        # força modelo e nível de esforço
-python3 evals/rodar.py --caso idor                             # filtra por nome do caso
-```
-
-O runner registra em `evals/saida/resumo.json` (pasta ignorada pelo git) os tokens (entrada, cache, saída e `thinking`), custo estimado em preço de tabela (`total_cost_usd`) e tempo de cada execução, além do texto completo em `evals/saida/<caso>-<n>.txt`. Detalhes e limites em `evals/README.md`. Cada rodada consome o seu plano do Claude.
-
-## Usar em outras ferramentas (não testado)
-
-### Antigravity
-- Skills: `ln -s ~/Projetos/agentes-padrao/skills/* ~/.agents/skills/`. O App e o CLI do Antigravity leem essa pasta; o IDE lê só `~/.gemini/config/skills/`.
-- Regras do projeto: o Antigravity lê `AGENTS.md` ou `GEMINI.md`, não `CLAUDE.md`. A skill `mapear-projeto` gera o `AGENTS.md`.
-- Agentes: a documentação do Antigravity aceita agentes próprios em `~/.gemini/config/agents/` ou `.agents/agents/`, e escolhidos como agente principal (`agy --agent`). Os nomes de ferramentas e o campo `model` são outros, então ainda não há gerador neste repositório.
-- Padrão sugerido: o Antigravity faz tarefas simples (commit local, sem push) e o `reviewer-agent` do Claude revisa antes de qualquer push.
+## Usar em outras ferramentas
 
 ### Codex
-As skills são as mesmas. O script gera `codex/` (pasta ignorada pelo git) a partir de `agents/`: não edite à mão.
+Instalação em [Codex (opcional)](#codex-opcional). No Codex não há lista de ferramentas por agente: limites como "o revisor não edita" valem só pelo texto. Nomes de modelo e níveis de esforço do Claude Code são ignorados.
+
+### Antigravity (não testado)
+- Skills: `ln -s ~/Projetos/agentes-padrao/skills/* ~/.agents/skills/`. O App e o CLI do Antigravity leem essa pasta; o IDE lê só `~/.gemini/config/skills/`.
+- Regras do projeto: o Antigravity lê `AGENTS.md` ou `GEMINI.md`, não `CLAUDE.md`. A skill `mapear-projeto` gera o `AGENTS.md`.
+- Agentes: a documentação do Antigravity aceita agentes próprios em `~/.gemini/config/agents/` ou `.agents/agents/`, escolhidos como agente principal (`agy --agent`). Os nomes de ferramentas e o campo `model` são outros, e este repositório não tem gerador para eles.
+- Sugestão: o Antigravity faz tarefas simples (commit local, sem push) e o `reviewer-agent` do Claude revisa antes de qualquer push.
+
+## Contribuir
+
+1. Crie uma branch a partir da `main`. Nada vai direto para ela: a mudança entra por pull request.
+2. Commits no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/), em português (`feat:`, `fix:`, `docs:`, `refactor:`).
+3. Edite `agents/` e `skills/`; nunca `codex/`, que é gerado.
+4. Skill nova: `skills/<nome>/SKILL.md` com `name` e `description` (a descrição diz quando usar) e uma linha no [catálogo](#skills).
+5. Mantenha os textos curtos: eles entram no contexto de quem usa.
+6. Mudou o `reviewer-agent` ou a `revisao-spring-angular`? Rode os testes e cite o resultado no PR.
+7. Ideia ou trecho de terceiro: registre em [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Como os links apontam para o seu clone, a branch que está aberta nele é a versão que os seus agentes usam. Para desenvolver sem afetar os outros projetos, use um `git worktree`.
+
+## Testes dos agentes
+`evals/` tem 7 casos (6 com defeito plantado e 1 controle limpo) que rodam o `agents/reviewer-agent.md` da branch atual e conferem o veredito, a 1ª linha `TAG:` e o carregamento da skill:
 
 ```bash
-mkdir -p ~/.agents/skills
-ln -s ~/Projetos/agentes-padrao/skills/* ~/.agents/skills/
-python3 scripts/gerar_codex.py --instalar   # rode de novo sempre que mudar agents/
-codex login
-codex mcp login atlassian
+python3 evals/rodar.py                                   # usa model/effort do agente
+python3 evals/rodar.py --repeticoes 3                    # repete para medir variância
+python3 evals/rodar.py --modelo sonnet --esforco medium  # força modelo e esforço
+python3 evals/rodar.py --caso idor                       # filtra pelo nome do caso
 ```
 
-Em `~/.codex/config.toml`, para o Codex ler projetos que só têm `CLAUDE.md` e usar o Jira:
+Cada rodada consome o seu plano do Claude. Tokens, custo de tabela e tempo vão para `evals/saida/resumo.json` (ignorada pelo git). Detalhes em [evals/README.md](evals/README.md).
 
-```toml
-project_doc_fallback_filenames = ["CLAUDE.md"]
+## Perguntas frequentes
 
-[mcp_servers.atlassian]
-url = "https://mcp.atlassian.com/v1/mcp"
-```
+**Preciso usar os seis agentes?** Não. Para um bug simples, chame direto o `dev-back-agent` ou o `dev-front-agent`.
 
-No Codex não há lista de ferramentas por agente: limites como "o revisor não edita" valem só pelo texto.
+**Os agentes fazem merge sozinhos?** Não. Entregam na branch da tarefa e esperam a sua aprovação.
+
+**Funciona com outra linguagem?** Quem implementa segue o seu `AGENTS.md`/`CLAUDE.md`. O checklist especializado é só o da [cobertura](#cobertura-por-stack).
+
+**Uso Opus. O padrão de consumo serve?** A skill não aplica nada automaticamente para outros modelos. As regras de [docs/padrao-consumo.md](docs/padrao-consumo.md) podem ser copiadas à mão.
+
+**Compactar não perde informação?** Perde detalhe: o histórico vira um resumo. Por isso o limite é alto e o checkpoint fica em arquivo.
+
+## Problemas comuns
+
+| Sintoma | O que conferir |
+| --- | --- |
+| `ln: failed to create symbolic link ... File exists` | já existe um arquivo com o mesmo nome; o seu continua valendo |
+| Skill ou agente novo não aparece depois do `pull` | rode os `ln` de novo e abra uma sessão nova |
+| `pull` recusado por mudança local | veja com `git status` no clone e resolva antes; não descarte sem olhar |
+| O Codex usa uma versão antiga de um agente | `python3 scripts/gerar_codex.py --instalar` |
+| O Codex ignora uma chave do `config.toml` | a chave está depois de uma `[seção]`; mova para o topo |
+| O agente não segue a regra do projeto | confira se o `AGENTS.md`/`CLAUDE.md` está na raiz em que a sessão foi aberta |
+| `consumo.py` sai vazio | os logs estão em outra pasta: defina `CODEX_HOME` ou `CLAUDE_CONFIG_DIR` |
 
 ## Bot do Orca
 [`bots/rayquaza/SOUL.md`](bots/rayquaza/SOUL.md) é uma cópia das instruções permanentes do meu bot no Orca. Não é um agente do Claude Code e a instalação não a usa. O original fica na pasta do bot; a cópia não se atualiza sozinha.
 
 ## Decisões, referências e licenças
-- Registro das decisões de otimização, teste A/B e limites da medição: [`docs/decisoes-otimizacao-agentes.md`](docs/decisoes-otimizacao-agentes.md).
-- Princípios de mudança mínima, segurança em duas camadas e economia de contexto foram adaptados de projetos MIT; veja [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+- Decisões de otimização, teste A/B e limites da medição: [docs/decisoes-otimizacao-agentes.md](docs/decisoes-otimizacao-agentes.md).
+- Princípios de mudança mínima, segurança em duas camadas e economia de contexto foram adaptados de projetos MIT: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
