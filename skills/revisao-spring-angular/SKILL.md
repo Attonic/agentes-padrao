@@ -7,6 +7,12 @@ description: Checklist de revisão leve (Camada 1, toda tarefa) para Spring Boot
 
 Antes: veja as versões em `pom.xml` e `package.json`. Não peça API mais nova que a do projeto (Angular 14 não tem signals; Boot 3 difere do 4).
 
+## Sempre (qualquer stack)
+- Leia além do diff: chamadores de função cuja assinatura, retorno ou comportamento mudou, funções chamadas e testes.
+- Declare a carga assumida (ex.: operador único local ou vários usuários/processos) e cheque corrida *check-then-write*, estado em memória que deveria ser compartilhado e crescimento sem limite.
+- Bordas, pela regra do código: vazio, zero, último item, arredondamento, fuso horário e `limite - 1`, `limite`, `limite + 1`.
+- Revisão grande: aprofunde os fluxos críticos (auth, escrita, dinheiro, jobs) e declare o que não leu.
+
 ## Back
 - Cada endpoint: quem pode chamar? Busca por ID sem filtrar dono ou tenant é IDOR.
 - Entidade JPA como request (mass assignment) ou como resposta (vazamento).
