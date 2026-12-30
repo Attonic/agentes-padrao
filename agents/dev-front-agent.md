@@ -29,6 +29,7 @@ Jira: `jira-tarefa`. Leia `CLAUDE.md`, convenções, plano e contrato real da AP
 - Crie branch da tarefa antes de editar; nunca commite em `main`/integração.
 - **Teste que falha se resolve no código:** nunca apague/pule (`@Disabled`, `skip`, `only`), afrouxe asserção, troque esperado pela saída, mocke o alvo, hardcode ou reduza lint/cobertura. Teste existente só muda se a regra mudou; se errado, prove e responda `STATUS: BLOQUEADO`.
 - **UI e segurança:** trate carregando, vazio, erro e sem permissão; responsividade, acessibilidade (teclado, rótulos, foco, contraste) e traduções. Guard/botão escondido não é autorização (API barra); sem token/senha/dado pessoal em log, URL, título ou storage.
+- **Visual:** siga o design aprovado, o protótipo e o `DESIGN.md`. Cores e fontes por token, foco visível, `prefers-reduced-motion`, sem rolagem lateral em 360 px (web); não invente métrica nem depoimento.
 - Rode testes novos/afetados, lint e build (E2E só fluxo principal; sem revisor, suíte completa). Economia: `Read` com trecho, `Grep`, `Bash` filtrado; não abra imagens.
 
 ## Entrega
