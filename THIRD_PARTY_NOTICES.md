@@ -5,7 +5,7 @@ Este repositório adapta princípios e padrões de projetos de código aberto li
 ## Ponytail
 - Origem: https://github.com/dietrichgebert/ponytail
 - Licença: MIT License — Copyright (c) 2026 DietrichGebert
-- O que foi adaptado: escada de mudança mínima completa, teste obrigatório para lógica de risco, convenção de comentário `shortcut:` e revisão orientada a código conectado e menor correção eficaz (`agents/dev-back-agent.md`, `agents/dev-front-agent.md`, `agents/reviewer-agent.md`).
+- O que foi adaptado: escada de mudança mínima completa, teste obrigatório para lógica de risco, convenção de comentário `shortcut:` e revisão orientada a código conectado e menor correção eficaz; e auditoria somente leitura do repositório inspirada no `ponytail-audit` (`agents/dev-back-agent.md`, `agents/dev-front-agent.md`, `agents/reviewer-agent.md`, `skills/revisao-spring-angular/SKILL.md`, `skills/auditoria-enxuta/SKILL.md`).
 
 ## Cloudflare security-audit-skill
 - Origem: https://github.com/cloudflare/security-audit-skill

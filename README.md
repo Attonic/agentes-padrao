@@ -1,6 +1,6 @@
 # Meus agentes padrão
 
-Seis agentes e oito skills para o [Claude Code](https://code.claude.com/docs), também usáveis no Codex: um líder técnico que coordena, quem planeja, quem implementa, quem revisa e um especialista em segurança. Instale uma vez no seu computador e use em qualquer projeto.
+Seis agentes e nove skills para o [Claude Code](https://code.claude.com/docs), também usáveis no Codex: um líder técnico que coordena, quem planeja, quem implementa, quem revisa e um especialista em segurança. Instale uma vez no seu computador e use em qualquer projeto.
 
 Os agentes são genéricos. O que é de cada projeto fica no `AGENTS.md` ou `CLAUDE.md` dele, e o documento do projeto sempre prevalece sobre estes arquivos. A revisão e a segurança têm checklist só para algumas stacks: veja a [cobertura](#cobertura-por-stack).
 
@@ -93,7 +93,7 @@ Numa medição (um projeto, cinco dias), cerca de 62% da entrada veio de chamada
 | Caminho | Conteúdo |
 | --- | --- |
 | [`agents/`](agents) | os seis agentes (fonte; o que se edita) |
-| [`skills/`](skills) | as oito skills, uma pasta com `SKILL.md` cada |
+| [`skills/`](skills) | as nove skills, uma pasta com `SKILL.md` cada |
 | [`scripts/gerar_codex.py`](scripts/gerar_codex.py) | gera os agentes do Codex em `codex/` (ignorada pelo git; não edite) |
 | [`scripts/consumo.py`](scripts/consumo.py) | consumo de tokens por projeto e dia, só leitura |
 | [`evals/`](evals/README.md) | casos de teste do `reviewer-agent` |
@@ -113,6 +113,7 @@ Numa medição (um projeto, cinco dias), cerca de 62% da entrada veio de chamada
 | [`auditoria-appsec`](skills/auditoria-appsec/SKILL.md) | `security-agent` | Camada 2, antes de release: auditoria em 6 fases com validação adversarial |
 | [`dependencias-e-segredos`](skills/dependencias-e-segredos/SKILL.md) | `security-agent` | CVE, segredo versionado, Docker e CI (os scanners precisam estar instalados) |
 | [`modelagem-de-ameacas`](skills/modelagem-de-ameacas/SKILL.md) | `security-agent` | STRIDE em uma página, antes de implementar |
+| [`auditoria-enxuta`](skills/auditoria-enxuta/SKILL.md) | você (`/auditoria-enxuta`) | sob demanda, somente leitura: achados ranqueados do repositório, do bug ao código que pode ser apagado |
 
 ## Usar em um projeto
 
@@ -292,8 +293,9 @@ Resposta sem `TAG:` não é aprovação. Falha de segurança, de regra do projet
 - **Quando usar:** chamados pelo `tl-agent`, ou direto por você num bug simples (mais barato): `claude --agent dev-back-agent`.
 - **Cada um fica na sua área.** Se o back precisa de mudança na tela (ou o contrário), diz o que falta em vez de editar.
 - **Branch da tarefa** antes de alterar qualquer arquivo; nunca commit direto em `main` ou na branch de integração.
-- **Mudança mínima completa:** segue a escada de reaproveitamento (corta excesso, reutiliza o repo, biblioteca padrão/nativo, lib instalada, só então código novo) e escreve ao menos um teste para toda lógica de risco. Atalho intencional fica marcado com `shortcut: <limite>, <quando revisar>`.
-- **Bug:** primeiro um teste que reproduz a falha, checa chamadores e corrige na raiz.
+- **Código enxuto:** o bloco de mesmo nome nos dois devs manda mapear o escopo antes de editar, parar no primeiro degrau que resolve (precisa existir, já existe no repo, biblioteca padrão/framework, dependência instalada, uma linha, só então o mínimo de código), testar lógica de risco e marcar atalho com `shortcut: <limite>, <quando evoluir>`. Validação, proteção de dados, segurança e acessibilidade não se cortam.
+- **Bug:** primeiro um teste que reproduz a falha, busca em todos os chamadores e correção na raiz.
+- **Fecho:** toda entrega termina dizendo o que foi pulado ou não checado e o risco que sobra.
 - **Back:** permissão no servidor, tenant vindo do token, consultas parametrizadas, transação e trava em escrita concorrente, dinheiro em tipo exato, nada de segredo ou dado pessoal em log, nunca editar script de banco já aplicado.
 - **Front:** confere o contrato real da API; toda tela trata carregando, vazio, erro e sem permissão; acessibilidade e responsividade; guard de rota e botão escondido não são segurança; nada de token ou dado pessoal em log, URL ou storage.
 - **Testes:** roda os novos e afetados e o build (front: também lint). A suíte completa é do revisor; sem revisor na tarefa, o dev roda antes de entregar.
@@ -303,7 +305,7 @@ Resposta sem `TAG:` não é aprovação. Falha de segurança, de regra do projet
 ### `reviewer-agent` (revisão independente — Camada 1)
 - **Quando usar:** chamado pelo `tl-agent`, ou direto para revisar uma branch: `claude --agent reviewer-agent` (`Sonnet` com `effort: medium`; o `tl-agent` escala para `Opus` em área crítica).
 - **Não edita** (não tem `Edit` nem `Write`); o `Bash` é só para inspecionar e testar, sem alterar histórico git nem serviços externos.
-- **Como revisa:** lê o `CLAUDE.md` e as convenções, vê o `git diff <base>...<branch>` de verdade (não confia só no relatório do dev), lê o código conectado (chamadores afetados), roda a suíte completa na primeira revisão (nos ajustes só os testes afetados) e lint e build. Em Java, Angular ou React carrega a skill `revisao-spring-angular` (Camada 1 de segurança, leve, em toda tarefa).
+- **Como revisa:** lê o `CLAUDE.md` e as convenções, vê o `git diff <base>...<branch>` de verdade (não confia só no relatório do dev), lê além do diff (chamadores, funções chamadas e testes), declara a carga assumida, checa valores de borda, em revisão grande diz o que não leu, roda a suíte completa na primeira revisão (nos ajustes só os testes afetados) e lint e build. Em Java, Angular ou React carrega a skill `revisao-spring-angular` (Camada 1 de segurança, leve, em toda tarefa).
 - **Foco:** permissão e isolamento no servidor (IDOR), injeção, XSS, segredos e dado pessoal em log, transação, concorrência e idempotência, N+1 e lista sem paginação, lógica de risco com teste na medida do projeto (sem exigir além disso), escopo exato e menor correção eficaz.
 - **Resposta:** `TAG: [...]` obrigatória na primeira linha, depois até ~40 linhas com resumo, testes executados, achados com `arquivo:linha` e menor correção eficaz, e o que não foi verificado.
 
