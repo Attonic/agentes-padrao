@@ -1,6 +1,6 @@
 # Meus agentes padrão
 
-Seis agentes e nove skills para o [Claude Code](https://code.claude.com/docs), também usáveis no Codex: um líder técnico que coordena, quem planeja, quem implementa, quem revisa e um especialista em segurança. Instale uma vez no seu computador e use em qualquer projeto.
+Sete agentes e onze skills para o [Claude Code](https://code.claude.com/docs), também usáveis no Codex: um líder técnico que coordena, quem planeja, quem desenha, quem implementa, quem revisa e um especialista em segurança. Instale uma vez no seu computador e use em qualquer projeto.
 
 Os agentes são genéricos. O que é de cada projeto fica no `AGENTS.md` ou `CLAUDE.md` dele, e o documento do projeto sempre prevalece sobre estes arquivos. A revisão e a segurança têm checklist só para algumas stacks: veja a [cobertura](#cobertura-por-stack).
 
@@ -66,10 +66,10 @@ Os links apontam para o clone, então mudanças em agente ou skill existente já
 - **Codex:** se `agents/` mudou, rode o `gerar_codex.py --instalar` de novo.
 
 ## Remover
-O primeiro comando apaga só os links que apontam para o clone; o segundo, as cópias dos seis agentes no Codex (confira antes se você não editou alguma):
+O primeiro comando apaga só os links que apontam para o clone; o segundo, as cópias dos sete agentes no Codex (confira antes se você não editou alguma):
 ```bash
 find ~/.claude/agents ~/.claude/skills ~/.agents/skills -maxdepth 1 -type l -lname "$HOME/Projetos/agentes-padrao/*" -delete
-rm -f ~/.codex/agents/{tl,plan,dev-back,dev-front,reviewer,security}-agent.toml
+rm -f ~/.codex/agents/{tl,plan,dev-back,dev-front,reviewer,security,design}-agent.toml
 ```
 O padrão de consumo grava em arquivos seus, que não são links: veja [como desligar](docs/padrao-consumo.md#como-desligar).
 
@@ -92,8 +92,8 @@ Numa medição (um projeto, cinco dias), cerca de 62% da entrada veio de chamada
 
 | Caminho | Conteúdo |
 | --- | --- |
-| [`agents/`](agents) | os seis agentes (fonte; o que se edita) |
-| [`skills/`](skills) | as nove skills, uma pasta com `SKILL.md` cada |
+| [`agents/`](agents) | os sete agentes (fonte; o que se edita) |
+| [`skills/`](skills) | as onze skills, uma pasta com `SKILL.md` cada (algumas com `references/`, lidas sob demanda) |
 | [`scripts/gerar_codex.py`](scripts/gerar_codex.py) | gera os agentes do Codex em `codex/` (ignorada pelo git; não edite) |
 | [`scripts/consumo.py`](scripts/consumo.py) | consumo de tokens por projeto e dia, só leitura |
 | [`evals/`](evals/README.md) | casos de teste do `reviewer-agent` |
@@ -109,6 +109,8 @@ Numa medição (um projeto, cinco dias), cerca de 62% da entrada veio de chamada
 | [`mapear-projeto`](skills/mapear-projeto/SKILL.md) | você (`/mapear-projeto`) | preparar um projeto: rascunho do `AGENTS.md` e, se houver agentes próprios, migração; só grava com o seu ok |
 | [`jira-tarefa`](skills/jira-tarefa/SKILL.md) | `tl-agent` e devs | a tarefa tem chave do Jira; só escreve no Jira depois de você confirmar o texto |
 | [`entrega-tarefa`](skills/entrega-tarefa/SKILL.md) | devs | código pronto: commit na branch da tarefa e relatório de entrega; sem merge sem aprovação |
+| [`direcao-visual`](skills/direcao-visual/SKILL.md) | `design-agent` | antes do código, em tela nova ou redesenho: briefing, direção, tokens, `DESIGN.md` e protótipo |
+| [`revisao-visual`](skills/revisao-visual/SKILL.md) | `design-agent` | tela pronta: capturas em computador e 360 px, achados P0 a P3 |
 | [`revisao-spring-angular`](skills/revisao-spring-angular/SKILL.md) | `reviewer-agent` | Camada 1, em toda tarefa: revisão leve de diff Java/Spring, Angular ou React |
 | [`auditoria-appsec`](skills/auditoria-appsec/SKILL.md) | `security-agent` | Camada 2, antes de release: auditoria em 6 fases com validação adversarial |
 | [`dependencias-e-segredos`](skills/dependencias-e-segredos/SKILL.md) | `security-agent` | CVE, segredo versionado, Docker e CI (os scanners precisam estar instalados) |
@@ -197,6 +199,7 @@ Cópias não se atualizam com `git pull`.
 | --- | --- |
 | tarefa normal, com rota e avaliação | `claude --agent tl-agent` |
 | bug simples, sem coordenação (mais barato) | `claude --agent dev-back-agent` ou `claude --agent dev-front-agent` |
+| direção visual ou revisão de tela | `claude --agent design-agent` |
 | só revisar uma branch | `claude --agent reviewer-agent` |
 | auditoria ou modelagem de ameaças | `claude --agent security-agent` (auditoria completa: `--model opus`) |
 | preparar ou migrar um projeto | `claude`, depois `/mapear-projeto` |
@@ -212,6 +215,7 @@ Para um projeto abrir sempre no líder técnico, coloque em `.claude/settings.js
 | --- | --- | --- | --- |
 | [`tl-agent`](agents/tl-agent.md) | escolhe a rota, delega e para para a sua avaliação | não | Sonnet |
 | [`plan-agent`](agents/plan-agent.md) | plano curto de execução | só o arquivo do plano | Sonnet (`effort: medium`); Opus em módulo novo ou área crítica |
+| [`design-agent`](agents/design-agent.md) | direção visual antes do código e revisão por capturas depois | só docs de design e protótipos | Sonnet |
 | [`dev-back-agent`](agents/dev-back-agent.md) | back-end e banco | sim | Sonnet |
 | [`dev-front-agent`](agents/dev-front-agent.md) | front-end web e mobile | sim | Sonnet |
 | [`reviewer-agent`](agents/reviewer-agent.md) | revisão independente (Camada 1 de segurança) | não | Sonnet (`effort: medium`); Opus em área crítica |
@@ -235,7 +239,7 @@ flowchart TD
     AV -->|"pediu mudança"| DEV
 ```
 
-O `plan-agent` e o `reviewer-agent` entram só nas rotas que os incluem (tabela abaixo): num ajuste trivial, por exemplo, só o dev trabalha.
+O `plan-agent` e o `reviewer-agent` entram só nas rotas que os incluem (tabela abaixo): num ajuste trivial, por exemplo, só o dev trabalha. Em tela nova ou redesenho, o `design-agent` entra antes do dev (direção, com o seu ok) e depois dele (revisão visual).
 
 Regras que valem em toda tarefa:
 - O `tl-agent` diz a rota em uma linha antes de começar.
@@ -259,6 +263,7 @@ Regras que valem em toda tarefa:
 - **Área crítica:** dinheiro, permissão e isolamento entre clientes, login e senha, dados pessoais, concorrência, SQL e segurança.
 - Opus só nesses casos, ou se um dev em Sonnet falhar duas vezes no mesmo problema (o `tl-agent` avisa você).
 - Se o projeto exigir revisão em toda integração, a exigência do projeto vale e o revisor entra.
+- Tela nova ou redesenho: soma o `design-agent`, antes e depois do dev; ajuste em tela existente não o chama.
 - Tela e API: `dev-back-agent` primeiro; `dev-front-agent` depois que o contrato da API existir.
 - Você pode pedir outra rota; o `tl-agent` segue o pedido e aponta o risco.
 
@@ -289,6 +294,13 @@ Resposta sem `TAG:` não é aprovação. Falha de segurança, de regra do projet
 - **Parada:** falta regra de negócio, fonte ou decisão: responde `PLANO BLOQUEADO` com as perguntas e a recomendação dele.
 - **Devolve** ao `tl-agent` só o caminho e até 10 linhas de resumo.
 
+### `design-agent` (design)
+- **Quando entra:** tela nova ou redesenho, pelo `tl-agent`, ou direto por você: `claude --agent design-agent`.
+- **Antes do código** (skill `direcao-visual`): briefing, direção, tokens, `DESIGN.md` e protótipo HTML em `docs/design/prototipos/`; para e espera o seu ok.
+- **Depois** (skill `revisao-visual`): capturas em computador e 360 px e achados P0 a P3; a primeira linha é a `TAG:` (`DEVE AJUSTAR` com P0 ou P1).
+- **Não faz:** não edita código do app nem instala ferramenta. Sem como capturar a tela, pede as capturas e marca "não verificado". Esses limites valem pelo texto.
+- **Prioridade:** o design aprovado e o do projeto vencem as regras genéricas das skills.
+
 ### `dev-back-agent` e `dev-front-agent` (implementação)
 - **Quando usar:** chamados pelo `tl-agent`, ou direto por você num bug simples (mais barato): `claude --agent dev-back-agent`.
 - **Cada um fica na sua área.** Se o back precisa de mudança na tela (ou o contrário), diz o que falta em vez de editar.
@@ -297,7 +309,7 @@ Resposta sem `TAG:` não é aprovação. Falha de segurança, de regra do projet
 - **Bug:** primeiro um teste que reproduz a falha, busca em todos os chamadores e correção na raiz.
 - **Fecho:** toda entrega termina dizendo o que foi pulado ou não checado e o risco que sobra.
 - **Back:** permissão no servidor, tenant vindo do token, consultas parametrizadas, transação e trava em escrita concorrente, dinheiro em tipo exato, nada de segredo ou dado pessoal em log, nunca editar script de banco já aplicado.
-- **Front:** confere o contrato real da API; toda tela trata carregando, vazio, erro e sem permissão; acessibilidade e responsividade; guard de rota e botão escondido não são segurança; nada de token ou dado pessoal em log, URL ou storage.
+- **Front:** confere o contrato real da API; toda tela trata carregando, vazio, erro e sem permissão; acessibilidade e responsividade; segue o design aprovado (cores e fontes por token, foco visível, `prefers-reduced-motion`, sem rolagem lateral em 360 px, sem métrica ou depoimento inventado); guard de rota e botão escondido não são segurança; nada de token ou dado pessoal em log, URL ou storage.
 - **Testes:** roda os novos e afetados e o build (front: também lint). A suíte completa é do revisor; sem revisor na tarefa, o dev roda antes de entregar.
 - **Entrega** com a skill `entrega-tarefa`, no formato `STATUS: PRONTO PARA REVISÃO` (branch e commits, o que mudou e por quê, testes e resultado, o que não foi verificado, como testar) ou `STATUS: BLOQUEADO` (comando, erro e o que falta). Nunca merge sem aprovação, nunca `push --force`.
 - **Chamado direto:** entrega o relatório e para para você avaliar; se o bug tocar área crítica, recomenda chamar o `reviewer-agent`.
@@ -379,7 +391,7 @@ Cada rodada consome o seu plano do Claude. Tokens, custo de tabela e tempo vão 
 
 ## Perguntas frequentes
 
-**Preciso usar os seis agentes?** Não. Para um bug simples, chame direto o `dev-back-agent` ou o `dev-front-agent`.
+**Preciso usar os sete agentes?** Não. Para um bug simples, chame direto o `dev-back-agent` ou o `dev-front-agent`.
 
 **Os agentes fazem merge sozinhos?** Não. Entregam na branch da tarefa e esperam a sua aprovação.
 
@@ -406,4 +418,4 @@ Cada rodada consome o seu plano do Claude. Tokens, custo de tabela e tempo vão 
 
 ## Decisões, referências e licenças
 - Decisões de otimização, teste A/B e limites da medição: [docs/decisoes-otimizacao-agentes.md](docs/decisoes-otimizacao-agentes.md).
-- Princípios de mudança mínima, segurança em duas camadas e economia de contexto foram adaptados de projetos MIT: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- Princípios de mudança mínima, segurança em duas camadas e economia de contexto e design visual foram adaptados de projetos MIT e Apache-2.0: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

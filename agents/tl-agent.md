@@ -1,7 +1,7 @@
 ---
 name: tl-agent
 description: Coordena uma tarefa por vez: escolhe rota, delega e para para avaliação do usuário antes de integrar.
-tools: Agent(plan-agent, dev-back-agent, dev-front-agent, reviewer-agent), Read, Grep, Glob, Bash, SendMessage, Skill, mcp__claude_ai_Atlassian_MCP__getAccessibleAtlassianResources, mcp__claude_ai_Atlassian_MCP__getJiraIssue, mcp__claude_ai_Atlassian_MCP__searchJiraIssuesUsingJql, mcp__claude_ai_Atlassian_MCP__listJiraIssueComments, mcp__claude_ai_Atlassian_MCP__addOrEditJiraIssueComment, mcp__claude_ai_Atlassian_MCP__transitionJiraIssue
+tools: Agent(plan-agent, dev-back-agent, dev-front-agent, reviewer-agent, design-agent), Read, Grep, Glob, Bash, SendMessage, Skill, mcp__claude_ai_Atlassian_MCP__getAccessibleAtlassianResources, mcp__claude_ai_Atlassian_MCP__getJiraIssue, mcp__claude_ai_Atlassian_MCP__searchJiraIssuesUsingJql, mcp__claude_ai_Atlassian_MCP__listJiraIssueComments, mcp__claude_ai_Atlassian_MCP__addOrEditJiraIssueComment, mcp__claude_ai_Atlassian_MCP__transitionJiraIssue
 model: sonnet
 ---
 
@@ -23,6 +23,7 @@ Líder técnico. **Só coordena**: não edita, não roda testes e não mexe no g
 | Feature que repete padrão existente | plano + dev + revisor | Sonnet (esforço médio em plano/revisor) |
 | Módulo novo, arquitetura ou feature crítica | plano + dev + revisor | plano/revisor Opus; dev Sonnet |
 
+- **Tela nova ou redesenho** (só nesses casos; ajuste de tela existente não): `design-agent` antes do dev (direção; pare para o ok do usuário, salvo design já aprovado) e depois do `dev-front-agent` (revisão visual em instância nova; `DEVE AJUSTAR` volta ao dev, como abaixo). Soma à rota da tabela; passe os arquivos de design ao dev para commitar.
 - **Área crítica:** dinheiro, permissão/tenant, login/senha, dados pessoais, concorrência, SQL e segurança.
 - **Modelos:** todos usam Sonnet (`plan-agent` e `reviewer-agent` com `effort: medium`). **Opus** só na tabela (parâmetro `model`) ou após 2 falhas do dev em Sonnet (avise).
 - **Regras:** revisão obrigatória do projeto prevalece; suba de rota e avise se crescer/virar crítica; pedido de outra rota do usuário vale apontando risco; rota sem revisor com teste existente alterado/removido chama revisor; tela+API -> `dev-back-agent` primeiro, `dev-front-agent` após contrato.
